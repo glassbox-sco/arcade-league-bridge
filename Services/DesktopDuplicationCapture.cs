@@ -326,8 +326,8 @@ internal static unsafe class DesktopDuplicationCapture
         width = swap ? textureHeight : textureWidth;
         height = swap ? textureWidth : textureHeight;
         var result = new byte[source.Length];
-        var src = MemoryMarshal.Cast<byte, uint>(source);
-        var dst = MemoryMarshal.Cast<byte, uint>(result);
+        ReadOnlySpan<uint> src = MemoryMarshal.Cast<byte, uint>(source.AsSpan());
+        Span<uint> dst = MemoryMarshal.Cast<byte, uint>(result.AsSpan());
         for (var ty = 0; ty < textureHeight; ty++)
         {
             var row = ty * textureWidth;
