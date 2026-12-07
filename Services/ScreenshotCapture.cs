@@ -84,11 +84,17 @@ public static class ScreenshotCapture
     /// a fallback, then encodes and saves it, all on a background thread so the UI
     /// never freezes.
     /// </summary>
-    public static async Task<ScreenshotResult> CaptureActiveMonitorAsync()
+    public static async Task<ScreenshotResult> CaptureActiveMonitorAsync(bool detectGame = true, int retroArchPort = 55355)
     {
         // The popup is only shown after this completes, so the whole capture can run
         // off the UI thread without the Bridge window appearing in the evidence.
-        return await Task.Run(() => EncodeAndSave(CaptureActiveMonitorPixels())).ConfigureAwait(true);
+        return await Task.Run(() =>
+        {
+            var frame = CaptureActiveMonitorPixels();
+            // Work out which game is running while the emulator is still in front.
+            var detected = detectGame ? GameDetector.Detect(frame.GameWindow, retroArchPort) : null;
+            return EncodeAndSave(frame) with { DetectedGame = detected };
+        }).ConfigureAwait(true);
     }
 
     /// <summary>Synchronous variant kept for callers that cannot await.</summary>
@@ -401,6 +407,8 @@ public sealed record ScreenshotResult(string Path, int Width, int Height, bool L
     /// <summary>The window that was in front when the shortcut was pressed (normally the game).</summary>
     public IntPtr GameWindow { get; init; }
     public bool UsedGpuCapture { get; init; }
+    /// <summary>The emulator and game Bridge detected, or null if none was recognised.</summary>
+    public DetectedGame? DetectedGame { get; init; }
 
     public string? Warning =>
         LooksBlank

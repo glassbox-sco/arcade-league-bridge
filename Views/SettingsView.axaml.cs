@@ -24,6 +24,7 @@ public partial class SettingsView : UserControl
         RunAtStartupCheck.IsChecked = settings.RunAtWindowsStartup;
         StartMinimizedCheck.IsChecked = settings.StartMinimizedToTray;
         NotificationsCheck.IsChecked = settings.ShowSubmissionNotifications;
+        AutoDetectGameCheck.IsChecked = settings.AutoDetectGame;
         try { ScreenshotsFolderText.Text = ScreenshotCapture.GetScreenshotsDirectory(); }
         catch { ScreenshotsFolderText.Text = "Local screenshot folder will be selected when the next capture is saved."; }
     }
@@ -82,6 +83,7 @@ public partial class SettingsView : UserControl
         _settings.StartMinimizedToTray = StartMinimizedCheck.IsChecked == true;
         _settings.StartupPreferenceConfigured = true;
         _settings.ShowSubmissionNotifications = NotificationsCheck.IsChecked == true;
+        _settings.AutoDetectGame = AutoDetectGameCheck.IsChecked == true;
         _settings.FirstRunCompleted = true;
         try
         {

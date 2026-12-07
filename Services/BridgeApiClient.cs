@@ -216,6 +216,58 @@ internal sealed class BridgeChallenge
     [JsonPropertyName("specificLevel")] public string? SpecificLevel { get; set; }
     [JsonPropertyName("personalBestAvailable")] public bool? PersonalBestAvailable { get; set; }
     [JsonPropertyName("personalBest")] public decimal? PersonalBest { get; set; }
+    /// <summary>MAME ROM short name (games.mame_rom_name), when the Bridge API provides it.</summary>
+    [JsonPropertyName("romName")] public string? RomName { get; set; }
+    /// <summary>Optional list of accepted ROM names (for example a parent and allowed clones).</summary>
+    [JsonPropertyName("romNames")] public List<string>? RomNames { get; set; }
+
+    [JsonIgnore]
+    public IReadOnlyList<string> AllRomNames =>
+        (RomNames ?? [])
+            .Append(RomName ?? string.Empty)
+            .Select(rom => rom.Trim().ToLowerInvariant())
+            .Where(rom => rom.Length > 0)
+            .Distinct()
+            .ToList();
+
+    /// <summary>Set by Bridge when this Challenge matches the detected game.</summary>
+    [JsonIgnore] public bool IsDetected { get; set; }
+
+    [JsonIgnore]
+    public string GameTitle => string.IsNullOrWhiteSpace(GameName) ? Name : GameName;
+
+    [JsonIgnore]
+    public string CategoryLabel => (string.IsNullOrWhiteSpace(Category) ? ChallengeType switch
+    {
+        "arcade" => "Arcade",
+        "racing" => "Racing",
+        "shoot_em_ups" => "Shoot 'em Ups",
+        "light_gun" => "Light Gun",
+        _ => "Challenge"
+    } : Category).ToUpperInvariant();
+
+    [JsonIgnore]
+    public string CardSubtitle
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Name) && !string.Equals(Name, GameTitle, StringComparison.OrdinalIgnoreCase)) parts.Add(Name);
+            parts.Add(DisplayFormat);
+            if (EndsAt.HasValue) parts.Add($"Ends {EndsAt.Value.ToLocalTime():ddd d MMM HH:mm}");
+            return string.Join("  ·  ", parts);
+        }
+    }
+
+    /// <summary>Category colours follow the Arcade League website accents.</summary>
+    [JsonIgnore]
+    public Avalonia.Media.IBrush AccentBrush => Avalonia.Media.Brush.Parse(ChallengeType switch
+    {
+        "racing" => "#FFD24B",
+        "shoot_em_ups" => "#FF48BC",
+        "light_gun" => "#55F39B",
+        _ => "#27CFFF"
+    });
 
     [JsonIgnore]
     public string SelectionKey => $"{ChallengeType}:{ChallengeIdOrId}";

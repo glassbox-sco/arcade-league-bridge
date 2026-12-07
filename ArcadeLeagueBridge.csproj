@@ -10,7 +10,7 @@
     <AssemblyName>ArcadeLeagueBridge</AssemblyName>
     <RootNamespace>ArcadeLeagueBridge</RootNamespace>
     <!-- The single source of the app version. The installer build reads it from here. -->
-    <Version>0.6.0-preview14</Version>
+    <Version>0.6.0-preview15</Version>
     <AssemblyInformationalVersion>$(Version)</AssemblyInformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

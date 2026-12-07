@@ -2,213 +2,443 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Arcade League Bridge — Submit Score"
-        Width="1192" Height="894" MinWidth="960" MinHeight="720"
+        Width="1280" Height="800" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
         CanResize="True" ShowInTaskbar="False" Topmost="True"
+        FontFamily="Segoe UI, Inter, sans-serif"
         KeyDown="SubmissionWindow_KeyDown">
+
+  <!-- Colours, radii and type follow the Arcade League website (globals.css "al-" tokens):
+       navy panels #0D1530, lines #223451, cyan #27CFFF, pink #FF48BC, yellow #FFD24B,
+       green #55F39B, muted text #A4B1CA, 14px card corners, spaced capital kickers. -->
+  <Window.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#0D1530" />
+      <Setter Property="BorderBrush" Value="#223451" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <!-- The step the player is on glows cyan, like the website's selected tabs. -->
+    <Style Selector="Border.step-card.active">
+      <Setter Property="BorderBrush" Value="#27CFFF" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BoxShadow" Value="0 0 24 0 #5527CFFF" />
+    </Style>
+    <Style Selector="TextBlock.kicker">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="2" />
+      <Setter Property="Foreground" Value="#A4B1CA" />
+    </Style>
+    <Style Selector="TextBlock.step-title">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="Black" />
+      <Setter Property="Foreground" Value="#E8EEFF" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.step-num">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="#16213D" />
+      <Setter Property="BorderBrush" Value="#2A3760" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.step-num > TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Black" />
+      <Setter Property="Foreground" Value="#E8EEFF" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.step-card.active Border.step-num">
+      <Setter Property="Background" Value="#27CFFF" />
+      <Setter Property="BorderBrush" Value="#27CFFF" />
+    </Style>
+    <Style Selector="Border.step-card.active Border.step-num > TextBlock">
+      <Setter Property="Foreground" Value="#04121A" />
+    </Style>
+
+    <!-- Key caps used in the control legend and on buttons. -->
+    <Style Selector="Border.keycap">
+      <Setter Property="Background" Value="#16213D" />
+      <Setter Property="BorderBrush" Value="#2A3760" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="9,3" />
+      <Setter Property="MinWidth" Value="36" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.keycap > TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Black" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.legend">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#B5C0DD" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.pill">
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="9,2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.pill > TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="1" />
+    </Style>
+
+    <!-- Website "ghost" buttons. -->
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#E8EEFF" />
+      <Setter Property="BorderBrush" Value="#2A3760" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#121B36" />
+      <Setter Property="BorderBrush" Value="#6FDCFF" />
+    </Style>
+
+    <!-- Challenge list: big, joystick-friendly cards instead of a drop-down. -->
+    <Style Selector="ListBox.challenges">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.challenge-tab">
+      <Setter Property="Background" Value="#0B1226" />
+      <Setter Property="BorderBrush" Value="#223451" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,9" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:pointerover Border.challenge-tab">
+      <Setter Property="BorderBrush" Value="#6FDCFF" />
+    </Style>
+    <Style Selector="ListBox.challenges ListBoxItem:selected Border.challenge-tab">
+      <Setter Property="Background" Value="#121D3D" />
+      <Setter Property="BorderBrush" Value="#27CFFF" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BoxShadow" Value="0 0 18 0 #6627CFFF" />
+    </Style>
+  </Window.Styles>
+
   <Grid Background="Transparent" ClipToBounds="True">
-    <!-- Clip the full interface to a rounded window surface so the artwork never leaks through square corners. -->
-    <Border CornerRadius="25" ClipToBounds="True" Background="#04091C">
-      <Grid ClipToBounds="True">
-        <Viewbox Stretch="Uniform">
-          <Canvas Width="1192" Height="894" ClipToBounds="True">
-          <!-- Arcade room is atmosphere only; every label and interactive element is native Avalonia UI. -->
-          <Image Source="avares://ArcadeLeagueBridge/Assets/SubmissionPopupBackground.png"
-                 Width="1192" Height="894" Stretch="Fill" IsHitTestVisible="False" />
+    <Border CornerRadius="18" ClipToBounds="True" BorderBrush="#223451" BorderThickness="1">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#040509" Offset="0" />
+          <GradientStop Color="#080A18" Offset="0.40" />
+          <GradientStop Color="#140C2C" Offset="0.78" />
+          <GradientStop Color="#1F1040" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
 
-        <!-- High-detail neon Arcade League Bridge wordmark (transparent PNG artwork).
-             All controls below remain native, live Avalonia elements. -->
-        <Image Source="avares://ArcadeLeagueBridge/Assets/ArcadeLeagueBridge-Neon-Logo.png"
-               Canvas.Left="210" Canvas.Top="14" Width="772" Height="185"
-               Stretch="Fill" IsHitTestVisible="False" />
-        <TextBlock Canvas.Left="92" Canvas.Top="202" Width="1008" Height="31"
-                   Text="Your arcade PC companion for capturing and submitting Challenge results."
-                   FontSize="21" Foreground="#F0F4FF" TextAlignment="Center"
-                   HorizontalAlignment="Center" />
+      <!-- The whole layout is designed at 1280×800 and scales to any window or screen size,
+           including 4:3 cabinet monitors. -->
+      <Viewbox Stretch="Uniform">
+        <Grid Width="1280" Height="800" Margin="0"
+              RowDefinitions="64,*,Auto,Auto">
 
-        <!-- Connection and player strip. -->
-        <Border Canvas.Left="86" Canvas.Top="237" Width="1020" Height="82"
-                CornerRadius="22" BorderThickness="3" BorderBrush="#16DDF5"
-                Background="#EB06162C" BoxShadow="0 0 20 0 #7019DDF4" />
-        <Ellipse x:Name="ConnectionIndicator" Canvas.Left="119" Canvas.Top="267"
-                 Width="20" Height="20" Fill="#12F33C" />
-        <TextBlock Canvas.Left="154" Canvas.Top="247" Text="MACHINE CONNECTION"
-                   FontSize="15" FontWeight="Bold" Foreground="#BBD0EB" />
-        <TextBlock x:Name="ConnectionText" Canvas.Left="154" Canvas.Top="273"
-                   Width="170" Height="31" Text="CONNECTED" FontSize="26"
-                   FontWeight="Black" Foreground="#12F33C" />
-        <TextBlock x:Name="MachineNameText" Canvas.Left="328" Canvas.Top="275"
-                   Width="240" Height="29" Text="· LAPTOP" FontSize="22"
-                   FontWeight="SemiBold" Foreground="#F2F7FF" />
-        <Border Canvas.Left="597" Canvas.Top="250" Width="2" Height="55"
-                Background="#668DEBFF" />
-        <TextBlock Canvas.Left="640" Canvas.Top="247" Text="ARCADE LEAGUE USER"
-                   FontSize="15" FontWeight="Bold" Foreground="#BBD0EB" />
-        <TextBlock x:Name="PlayerNameText" Canvas.Left="640" Canvas.Top="273"
-                   Width="435" Height="30" Text="ARCADE LEAGUE PLAYER"
-                   FontSize="24" FontWeight="Black" Foreground="#20E9FF"
-                   TextTrimming="CharacterEllipsis" />
-        <TextBlock x:Name="AccountStatusText" Canvas.Left="640" Canvas.Top="301"
-                   Width="430" Height="17" Text="Paired player account"
-                   FontSize="12" Foreground="#AFC5E5"
-                   TextTrimming="CharacterEllipsis" />
-        <!-- Main evidence and result panel. -->
-        <Border Canvas.Left="82" Canvas.Top="334" Width="1028" Height="390"
-                CornerRadius="27" BorderThickness="4" BorderBrush="#17E5FF"
-                Background="#F4031329" BoxShadow="0 0 24 0 #9011CFFF" />
+          <!-- ===== Header: wordmark, machine connection, player ===== -->
+          <Border Grid.Row="0" BorderBrush="#223451" BorderThickness="0,0,0,1">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                <GradientStop Color="#050914" Offset="0" />
+                <GradientStop Color="#071020" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="24,0" ColumnDefinitions="Auto,*,Auto,32,Auto" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Text="ARCADE LEAGUE" FontSize="30" FontWeight="Black" LetterSpacing="-1"
+                           VerticalAlignment="Center">
+                  <TextBlock.Foreground>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                      <GradientStop Color="#FFF6BA" Offset="0" />
+                      <GradientStop Color="#FFD94C" Offset="0.28" />
+                      <GradientStop Color="#FF9B20" Offset="0.60" />
+                      <GradientStop Color="#D83028" Offset="0.92" />
+                    </LinearGradientBrush>
+                  </TextBlock.Foreground>
+                  <TextBlock.Effect>
+                    <DropShadowEffect OffsetX="0" OffsetY="3" BlurRadius="0" Color="#38111A" Opacity="1" />
+                  </TextBlock.Effect>
+                </TextBlock>
+                <Border Background="#16213D" BorderBrush="#27CFFF" BorderThickness="1"
+                        CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                  <TextBlock Text="BRIDGE" FontSize="12" FontWeight="Black" LetterSpacing="2" Foreground="#27CFFF" />
+                </Border>
+              </StackPanel>
 
-        <!-- CRT bezel and live screenshot preview. -->
-        <Border Canvas.Left="104" Canvas.Top="345" Width="520" Height="355"
-                CornerRadius="23" BorderThickness="5" BorderBrush="#13DDF6"
-                Background="#010712" BoxShadow="0 0 15 0 #6016CFF5" />
-        <Border Canvas.Left="116" Canvas.Top="357" Width="496" Height="275"
-                CornerRadius="16" BorderThickness="3" BorderBrush="#426E8C"
-                Background="#00040B" Padding="7" ClipToBounds="True">
-          <Image x:Name="ScreenshotPreview" Stretch="Uniform" />
-        </Border>
-        <!-- Evidence format/technical details are intentionally hidden; the screenshot itself is the proof. -->
-        <Button x:Name="RetakeButton" Canvas.Left="132" Canvas.Top="642"
-                Width="220" Height="44" Content="↻  RETAKE SCREENSHOT" FontSize="13"
-                FontWeight="Bold" Padding="10,5" VerticalContentAlignment="Center"
-                HorizontalContentAlignment="Center" Foreground="#FFFFFF"
-                Classes="arcade secondary" Click="Retake_Click" />
+              <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="MACHINE" Classes="kicker" FontSize="10" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Ellipse x:Name="ConnectionIndicator" Width="10" Height="10" Fill="#55F39B" VerticalAlignment="Center" />
+                  <TextBlock x:Name="ConnectionText" Text="CONNECTED" FontSize="15" FontWeight="Black" Foreground="#55F39B" />
+                  <TextBlock x:Name="MachineNameText" Text="· CABINET" FontSize="15" FontWeight="SemiBold" Foreground="#E8EEFF" />
+                </StackPanel>
+              </StackPanel>
 
-        <!-- Live Challenge and result controls. -->
-        <TextBlock Canvas.Left="668" Canvas.Top="355" Text="SELECT CHALLENGE"
-                   FontSize="25" FontWeight="Black" Foreground="#18E8FF" />
-        <ComboBox x:Name="ChallengeCombo" Canvas.Left="668" Canvas.Top="398"
-                  Width="350" Height="54" Classes="arcade"
-                  Background="#06162D" BorderBrush="#19DDF4" BorderThickness="2"
-                  Foreground="#F4F7FF" FontSize="18" Padding="12,8"
-                  VerticalContentAlignment="Center"
-                  SelectionChanged="ChallengeCombo_SelectionChanged">
-          <ComboBox.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding DisplayLabel}" FontSize="17"
-                         TextTrimming="CharacterEllipsis" />
-            </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-        <Button x:Name="RefreshButton" Canvas.Left="1019" Canvas.Top="404"
-                Width="54" Height="42" Content="↻" FontSize="24"
-                Classes="arcade secondary" Click="Refresh_Click"
-                ToolTip.Tip="Refresh live Challenges" />
-        <TextBlock x:Name="ChallengeDetails" Canvas.Left="670" Canvas.Top="459"
-                   Width="404" Height="44" Text="Live Challenge details will appear here."
-                   FontSize="12" Foreground="#B8CEE9" TextWrapping="Wrap" />
-        <TextBlock x:Name="PersonalBestText" Canvas.Left="670" Canvas.Top="505"
-                   Width="404" Height="22" Text="YOUR CURRENT BEST · LOADING"
-                   FontSize="13" FontWeight="Black" Foreground="#FFD86B"
-                   TextTrimming="CharacterEllipsis" />
+              <StackPanel Grid.Column="4" Spacing="0" VerticalAlignment="Center" MaxWidth="320">
+                <TextBlock Text="PLAYER" Classes="kicker" FontSize="10" />
+                <TextBlock x:Name="PlayerNameText" Text="ARCADE LEAGUE PLAYER" FontSize="18" FontWeight="Black"
+                           Foreground="#27CFFF" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="AccountStatusText" Text="Paired player account" FontSize="11"
+                           Foreground="#6F7CA3" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </Border>
 
-        <TextBlock x:Name="ResultLabel" Canvas.Left="670" Canvas.Top="531"
-                   Text="ENTER YOUR SCORE" FontSize="21" FontWeight="Black"
-                   Foreground="#18E8FF" />
-        <TextBox x:Name="ResultInput" Classes="score-entry"
-                 Canvas.Left="670" Canvas.Top="560"
-                 Width="404" Height="64" MinHeight="64" FontSize="31"
-                 FontWeight="Bold" Background="#07172F" Foreground="#FFFFFF"
-                 BorderBrush="#19DDF4" BorderThickness="2" Padding="16,8"
-                 CornerRadius="12" CaretBrush="#FFFFFF"
-                 PlaceholderForeground="#7F9ABD" VerticalContentAlignment="Center"
-                 PlaceholderText="Enter score or time"
-                 TextChanged="ResultInput_TextChanged" />
-        <TextBlock x:Name="ResultHint" Canvas.Left="762" Canvas.Top="627"
-                   Width="312" Height="26" Text="Enter the result shown in your game."
-                   FontSize="11" Foreground="#AAC3E2" TextWrapping="Wrap" />
-        <TextBlock x:Name="RulesText" Canvas.Left="762" Canvas.Top="654"
-                   Width="312" Height="30" Text="Challenge rules will appear here."
-                   FontSize="11" Foreground="#C8D8ED" TextWrapping="Wrap" />
-        <TextBlock x:Name="StatusText" Canvas.Left="762" Canvas.Top="686"
-                   Width="312" Height="34" Text=""
-                   FontSize="11" Foreground="#9FB7D6" TextWrapping="Wrap" />
+          <!-- ===== Body ===== -->
+          <Grid Grid.Row="1" Margin="24,16,24,0" ColumnDefinitions="540,20,*">
 
-        <!-- The configured Back key closes this popup and returns focus to the game. -->
-        <Border Canvas.Left="837" Canvas.Top="837" Width="320" Height="42"
-                CornerRadius="15" Background="#E907162D"
-                BorderBrush="#6819DDF4" BorderThickness="1.5" Padding="9,5">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
-            <Border Background="#182B4A" BorderBrush="#25DDF5" BorderThickness="1.2"
-                    CornerRadius="8" Padding="9,3" MinWidth="48">
-              <TextBlock x:Name="QuitKeyText" Text="ESC" FontSize="13"
-                         FontWeight="Black" Foreground="#FFFFFF"
-                         HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
-              <TextBlock Text="PRESS TO CLOSE &amp; RETURN TO GAME"
-                         FontSize="10" FontWeight="Black" Foreground="#EAF5FF" />
-              <TextBlock Text="Change this key in Keys &amp; Controls"
-                         FontSize="9" Foreground="#8FB7D9" />
-            </StackPanel>
-          </Grid>
-        </Border>
+            <!-- Left: screenshot evidence and detected game -->
+            <Grid RowDefinitions="Auto,14,*">
+              <Border Classes="card" Padding="14">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="YOUR SCREENSHOT" Classes="kicker" VerticalAlignment="Center" />
+                    <Button x:Name="RetakeButton" Grid.Column="1" Classes="ghost" Click="Retake_Click"
+                            ToolTip.Tip="Take the screenshot again">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Classes="keycap"><TextBlock x:Name="RetakeKeyText" Text="R" /></Border>
+                        <TextBlock Text="RETAKE" FontWeight="Bold" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <Border Height="288" CornerRadius="10" Background="#05030C" BorderBrush="#202941"
+                          BorderThickness="1" ClipToBounds="True">
+                    <Image x:Name="ScreenshotPreview" Stretch="Uniform" />
+                  </Border>
+                </StackPanel>
+              </Border>
 
-        <!-- Oversized live submit button overlaps the lower edge of the panel, like the supplied design. -->
-        <Border x:Name="SubmitGlowRing" Canvas.Left="436" Canvas.Top="562"
-                Width="320" Height="320" CornerRadius="160"
-                Classes="submit-glow" Background="#35000B"
-                IsHitTestVisible="False" />
-        <Button x:Name="SubmitButton" Canvas.Left="447" Canvas.Top="573"
-                Width="298" Height="298" Classes="submit-round"
-                Background="Transparent" BorderBrush="Transparent"
-                BorderThickness="0" Padding="0" Focusable="True"
-                PointerEntered="SubmitButton_PointerEntered"
-                PointerExited="SubmitButton_PointerExited"
-                GotFocus="SubmitButton_GotFocus"
-                LostFocus="SubmitButton_LostFocus"
-                Click="Submit_Click">
-          <Grid Width="298" Height="298">
-            <!-- Deep outer well, polished double rim and luminous red button face. -->
-            <Ellipse Fill="#690012" Stroke="#FFB0BC" StrokeThickness="3" />
-            <Ellipse Margin="8" Fill="#A90022" Stroke="#FF536E" StrokeThickness="5" />
-            <Ellipse Margin="16" Stroke="#FFB2BE" StrokeThickness="2">
-              <Ellipse.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#FF5266" Offset="0" />
-                  <GradientStop Color="#F51A3B" Offset="0.28" />
-                  <GradientStop Color="#D4002D" Offset="0.62" />
-                  <GradientStop Color="#92001E" Offset="1" />
-                </LinearGradientBrush>
-              </Ellipse.Fill>
-            </Ellipse>
-            <Ellipse Margin="25" Fill="Transparent" Stroke="#64FFD8E0" StrokeThickness="2" />
-            <!-- Soft glass reflection across the upper arc. -->
-            <Ellipse Width="194" Height="54" VerticalAlignment="Top" Margin="0,23,0,0"
-                     HorizontalAlignment="Center" IsHitTestVisible="False">
-              <Ellipse.Fill>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#7CFFFFFF" Offset="0" />
-                  <GradientStop Color="#24FFFFFF" Offset="0.52" />
-                  <GradientStop Color="#00FFFFFF" Offset="1" />
-                </LinearGradientBrush>
-              </Ellipse.Fill>
-            </Ellipse>
-            <StackPanel Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border Width="76" Height="53" BorderBrush="#FFFFFF" BorderThickness="5"
-                      CornerRadius="10" Background="#18FFFFFF" HorizontalAlignment="Center">
+              <Border x:Name="DetectedCard" Grid.Row="2" Classes="card" Padding="18,14" ClipToBounds="True">
                 <Grid>
-                  <Ellipse Width="29" Height="29" Stroke="#FFFFFF" StrokeThickness="5"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  <Border Width="24" Height="9" Background="#FFFFFF" CornerRadius="4"
-                          HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,-8,0,0" />
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="DETECTED GAME" Classes="kicker" />
+                    <TextBlock x:Name="DetectedTitleText" Text="Looking for your game…" FontSize="26" FontWeight="Black"
+                               Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DetectedDetailText" Text="" FontSize="14" Foreground="#B5C0DD"
+                               TextWrapping="Wrap" MaxLines="2" />
+                    <Border x:Name="DetectedPill" Classes="pill" Background="#16213D" HorizontalAlignment="Left" Margin="0,4,0,0">
+                      <TextBlock x:Name="DetectedPillText" Text="CHECKING" Foreground="#B5C0DD" />
+                    </Border>
+                  </StackPanel>
+                  <!-- Neon band along the bottom of the card, as on the website. -->
+                  <Border x:Name="DetectedBand" Height="2" VerticalAlignment="Bottom" Margin="40,0,40,-14">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Color="#0027CFFF" Offset="0" />
+                        <GradientStop Color="#FF27CFFF" Offset="0.5" />
+                        <GradientStop Color="#0027CFFF" Offset="1" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                  </Border>
                 </Grid>
               </Border>
-              <TextBlock x:Name="SubmitButtonTitle" Text="SUBMIT" FontSize="42"
-                         FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" />
-              <TextBlock x:Name="SubmitButtonSubtitle" Text="SCORE" FontSize="34"
-                         FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" />
-            </StackPanel>
-          </Grid>
-        </Button>
+            </Grid>
 
-          </Canvas>
-        </Viewbox>
-        <!-- Full-size animated outline is a sibling of the Viewbox, so it always paints above the UI. -->
-        <Border x:Name="NeonFrame" Margin="2" CornerRadius="23" BorderThickness="4"
-                BorderBrush="#19DDF4" Background="Transparent" BoxShadow="0 0 18 0 #8019DDF4"
-                IsHitTestVisible="False" />
-      </Grid>
+            <!-- Right: step 1 challenge, step 2 score, big submit button -->
+            <Grid Grid.Column="2" RowDefinitions="*,14,260">
+
+              <Border x:Name="StepChallengeCard" Classes="card step-card active" Padding="16,14">
+                <Grid RowDefinitions="Auto,*,Auto">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Border Classes="step-num"><TextBlock Text="1" /></Border>
+                      <TextBlock Text="CHOOSE CHALLENGE" Classes="step-title" />
+                    </StackPanel>
+                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="ghost" Click="Refresh_Click"
+                            ToolTip.Tip="Refresh live Challenges">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Classes="keycap"><TextBlock x:Name="RefreshKeyText" Text="F5" /></Border>
+                        <TextBlock Text="REFRESH" FontWeight="Bold" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+
+                  <ListBox x:Name="ChallengeList" Grid.Row="1" Classes="challenges" Margin="0,12,0,4"
+                           SelectionMode="Single"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           SelectionChanged="ChallengeList_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Border Classes="challenge-tab">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Ellipse Width="12" Height="12" Fill="{Binding AccentBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding GameTitle}" FontSize="18" FontWeight="Bold"
+                                         Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding CardSubtitle}" FontSize="12" Foreground="#A4B1CA"
+                                         TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                                        VerticalAlignment="Center" Margin="10,0,0,0">
+                              <Border Classes="pill" Background="#0F3B2A" IsVisible="{Binding IsDetected}">
+                                <TextBlock Text="DETECTED" Foreground="#7DFFB5" />
+                              </Border>
+                              <Border Classes="pill" Background="#16213D">
+                                <TextBlock Text="{Binding CategoryLabel}" Foreground="{Binding AccentBrush}" />
+                              </Border>
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+
+                  <StackPanel Grid.Row="2" Spacing="2">
+                    <TextBlock x:Name="ChallengeDetails" Text="Live Challenge details will appear here."
+                               FontSize="12" Foreground="#B5C0DD" TextWrapping="Wrap" MaxLines="2" />
+                    <TextBlock x:Name="RulesText" Text="" FontSize="12" Foreground="#6F7CA3"
+                               TextWrapping="Wrap" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Grid Grid.Row="2" ColumnDefinitions="*,16,260">
+                <Border x:Name="StepScoreCard" Classes="card step-card" Padding="16,14">
+                  <StackPanel Spacing="9">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Border Classes="step-num"><TextBlock Text="2" /></Border>
+                      <TextBlock x:Name="ResultLabel" Text="ENTER SCORE" Classes="step-title" />
+                    </StackPanel>
+                    <TextBlock x:Name="PersonalBestText" Text="YOUR CURRENT BEST · LOADING" FontSize="13"
+                               FontWeight="Black" Foreground="#FFD24B" TextTrimming="CharacterEllipsis" />
+                    <TextBox x:Name="ResultInput" Classes="score-entry"
+                             Height="68" MinHeight="68" FontSize="34" FontWeight="Bold"
+                             Padding="16,8" CornerRadius="12" VerticalContentAlignment="Center"
+                             PlaceholderText="Type your score"
+                             TextChanged="ResultInput_TextChanged" />
+                    <TextBlock x:Name="ResultHint" Text="Enter the result shown in your game." FontSize="12"
+                               Foreground="#A4B1CA" TextWrapping="Wrap" MaxLines="2" />
+                  </StackPanel>
+                </Border>
+
+                <!-- The big arcade SUBMIT button. -->
+                <Grid Grid.Column="2" Width="260" Height="260">
+                  <Border x:Name="SubmitGlowRing" Width="256" Height="256" CornerRadius="128"
+                          Classes="submit-glow" Background="#35000B" IsHitTestVisible="False" />
+                  <Button x:Name="SubmitButton" Width="236" Height="236" Classes="submit-round"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Background="Transparent" BorderBrush="Transparent"
+                          BorderThickness="0" Padding="0" Focusable="True"
+                          PointerEntered="SubmitButton_PointerEntered"
+                          PointerExited="SubmitButton_PointerExited"
+                          GotFocus="SubmitButton_GotFocus"
+                          LostFocus="SubmitButton_LostFocus"
+                          Click="Submit_Click">
+                    <Grid Width="236" Height="236">
+                      <Ellipse Fill="#690012" Stroke="#FFB0BC" StrokeThickness="3" />
+                      <Ellipse Margin="7" Fill="#A90022" Stroke="#FF536E" StrokeThickness="4" />
+                      <Ellipse Margin="13" Stroke="#FFB2BE" StrokeThickness="2">
+                        <Ellipse.Fill>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#FF5266" Offset="0" />
+                            <GradientStop Color="#F51A3B" Offset="0.28" />
+                            <GradientStop Color="#D4002D" Offset="0.62" />
+                            <GradientStop Color="#92001E" Offset="1" />
+                          </LinearGradientBrush>
+                        </Ellipse.Fill>
+                      </Ellipse>
+                      <Ellipse Margin="20" Fill="Transparent" Stroke="#64FFD8E0" StrokeThickness="2" />
+                      <Ellipse Width="154" Height="44" VerticalAlignment="Top" Margin="0,19,0,0"
+                               HorizontalAlignment="Center" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#7CFFFFFF" Offset="0" />
+                            <GradientStop Color="#24FFFFFF" Offset="0.52" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                          </LinearGradientBrush>
+                        </Ellipse.Fill>
+                      </Ellipse>
+                      <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border x:Name="SubmitKeyCap" Background="#33FFFFFF" BorderBrush="#FFFFFF" BorderThickness="2"
+                                CornerRadius="7" Padding="9,2" HorizontalAlignment="Center" Margin="0,0,0,4">
+                          <TextBlock x:Name="SubmitKeyText" Text="START" FontSize="13" FontWeight="Black" Foreground="#FFFFFF" />
+                        </Border>
+                        <TextBlock x:Name="SubmitButtonTitle" Text="SUBMIT" FontSize="38"
+                                   FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="SubmitButtonSubtitle" Text="SCORE" FontSize="28"
+                                   FontWeight="Black" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </Grid>
+              </Grid>
+            </Grid>
+          </Grid>
+
+          <!-- ===== Status line ===== -->
+          <Border Grid.Row="2" Classes="card" Margin="24,12,24,0" Padding="16,9" MinHeight="44">
+            <Grid ColumnDefinitions="Auto,*">
+              <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#6F7CA3" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <TextBlock x:Name="StatusText" Grid.Column="1" Text="" FontSize="14" Foreground="#A4B1CA"
+                         TextWrapping="Wrap" MaxLines="2" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <!-- ===== Control legend: the cabinet keys, as configured in Keys & Controls ===== -->
+          <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="28" HorizontalAlignment="Center"
+                      Margin="24,12,24,16">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Border Classes="keycap"><TextBlock x:Name="LegendPrevKey" Text="UP" /></Border>
+              <Border Classes="keycap"><TextBlock x:Name="LegendNextKey" Text="DOWN" /></Border>
+              <TextBlock Text="Choose Challenge" Classes="legend" Margin="4,0,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="keycap" BorderBrush="#27CFFF"><TextBlock x:Name="LegendConfirmKey" Text="ENTER" /></Border>
+              <TextBlock Text="Next · Submit" Classes="legend" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="keycap"><TextBlock x:Name="LegendRetakeKey" Text="R" /></Border>
+              <TextBlock Text="Retake" Classes="legend" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="keycap"><TextBlock x:Name="QuitKeyText" Text="ESC" /></Border>
+              <TextBlock Text="Back · Close" Classes="legend" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="keycap"><TextBlock Text="0-9" /></Border>
+              <TextBlock Text="Type score on keyboard" Classes="legend" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Viewbox>
     </Border>
   </Grid>
 </Window>

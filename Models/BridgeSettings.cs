@@ -22,6 +22,10 @@ public sealed class BridgeSettings
     public string CabinetBackKey { get; set; } = "Escape";
     public string CabinetRetakeKey { get; set; } = "R";
     public string CabinetRefreshKey { get; set; } = "F5";
+    /// <summary>Detect the running MAME/HBMAME/FBNeo/RetroArch game and pick its Challenge automatically.</summary>
+    public bool AutoDetectGame { get; set; } = true;
+    /// <summary>RetroArch network command port (network_cmd_port in retroarch.cfg).</summary>
+    public int RetroArchNetworkPort { get; set; } = 55355;
 
     public string? ProtectedDeviceToken { get; set; }
     public string? DeviceId { get; set; }

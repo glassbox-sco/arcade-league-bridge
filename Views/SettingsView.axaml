@@ -45,6 +45,10 @@
                       Content="Start in the system tray and hide the setup window" />
             <CheckBox x:Name="NotificationsCheck" Classes="arcade"
                       Content="Show notifications when submissions succeed or fail" />
+            <CheckBox x:Name="AutoDetectGameCheck" Classes="arcade"
+                      Content="Detect the game running in MAME, HBMAME, FBNeo or RetroArch and select its Challenge automatically" />
+            <TextBlock Text="RetroArch tip: games started from a frontend are detected automatically. For games loaded from RetroArch's own menu, turn on Settings › Network › Network Commands in RetroArch (port 55355)."
+                       Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
             <TextBlock Text="By default, Bridge starts quietly in the system tray. Open it from the tray icon whenever you want to pair this PC, check the account, or configure cabinet controls."
                        Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
           </StackPanel>

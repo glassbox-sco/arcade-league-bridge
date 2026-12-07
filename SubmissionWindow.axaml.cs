@@ -19,7 +19,14 @@ public partial class SubmissionWindow : Window
 
     private readonly BridgeSettings _settings;
     private readonly BridgeApiClient _api = new();
-    private readonly RainbowFrameAnimator _rainbow;
+    private DetectedGame? _detectedGame;
+    private ChallengeMatcher.MatchResult _detection = new([], false);
+    private bool _challengesLoaded;
+    private string? _mismatchConfirmedFor;
+
+    /// <summary>The popup is a two-step flow: choose the Challenge, then enter the score.</summary>
+    private enum Step { Challenge, Score }
+    private Step _step = Step.Challenge;
     private string? _screenshotPath;
     private readonly List<BridgeChallenge> _challenges = [];
     private Bitmap? _previewBitmap;
@@ -48,15 +55,18 @@ public partial class SubmissionWindow : Window
     private readonly string? _captureWarning;
     private string? _activeCaptureWarning;
 
-    public SubmissionWindow(string screenshotPath, BridgeSettings settings, string? captureWarning = null)
+    public SubmissionWindow(string screenshotPath, BridgeSettings settings, string? captureWarning = null, DetectedGame? detectedGame = null)
     {
+        _detectedGame = detectedGame;
         _captureWarning = captureWarning;
         _activeCaptureWarning = captureWarning;
         InitializeComponent();
         _settings = settings;
         _screenshotPath = screenshotPath;
-        _rainbow = new RainbowFrameAnimator(NeonFrame, 0.22);
-        UpdateQuitKeyHint();
+        UpdateKeyLegend();
+        UpdateDetectedDisplay();
+        ResultInput.GotFocus += (_, _) => SetStep(Step.Score, focus: false);
+        ChallengeList.GotFocus += (_, _) => SetStep(Step.Challenge, focus: false);
 
         RestorePendingSubmission();
         LoadPreviewIfAvailable();
@@ -64,7 +74,6 @@ public partial class SubmissionWindow : Window
         Opened += SubmissionWindow_Opened;
         Closed += (_, _) =>
         {
-            _rainbow.Dispose();
             _previewBitmap?.Dispose();
             _api.Dispose();
         };
@@ -180,12 +189,12 @@ public partial class SubmissionWindow : Window
 
         _loadingChallenges = true;
         RefreshButton.IsEnabled = false;
-        ChallengeCombo.IsEnabled = false;
+        ChallengeList.IsEnabled = false;
         SetStatus("Retrieving live Challenges from Arcade League…");
         try
         {
             var rememberedKey = preserveSelection
-                ? (ChallengeCombo.SelectedItem as BridgeChallenge)?.SelectionKey ?? _settings.LastChallengeKey
+                ? (ChallengeList.SelectedItem as BridgeChallenge)?.SelectionKey ?? _settings.LastChallengeKey
                 : null;
             var result = await _api.GetLiveChallengesAsync(_deviceToken);
             if (!string.IsNullOrWhiteSpace(result.PlayerUsername))
@@ -204,24 +213,31 @@ public partial class SubmissionWindow : Window
                 !_challenges.Any(challenge => challenge.SelectionKey == _restoredPendingChallenge.SelectionKey))
                 _challenges.Insert(0, _restoredPendingChallenge);
 
-            ChallengeCombo.ItemsSource = null;
-            ChallengeCombo.ItemsSource = _challenges.ToList();
+            // Match the detected game before binding, so the DETECTED badges render.
+            ComputeDetection();
+            _challengesLoaded = true;
+
+            ChallengeList.ItemsSource = null;
+            ChallengeList.ItemsSource = _challenges.ToList();
             BridgeChallenge? selected = _submissionUncertain
                 ? _challenges.FirstOrDefault(challenge => challenge.SelectionKey == _pendingChallengeKey)
                 : null;
+            // A detected game beats the remembered Challenge from last time.
+            if (selected is null && _detection.Matches.Count > 0)
+                selected = _detection.Matches[0];
             if (selected is null && !string.IsNullOrWhiteSpace(rememberedKey))
                 selected = _challenges.FirstOrDefault(challenge => challenge.SelectionKey == rememberedKey);
             selected ??= _challenges.FirstOrDefault();
-            ChallengeCombo.SelectedItem = selected;
+            ChallengeList.SelectedItem = selected;
 
             SetConnectionDisplay("CONNECTED", $"· {(_settings.DeviceName ?? Environment.MachineName).ToUpperInvariant()}", connected: true);
             AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
             RefreshButton.IsEnabled = true;
-            ChallengeCombo.IsEnabled = _challenges.Count > 0 && !_submissionUncertain;
+            ChallengeList.IsEnabled = _challenges.Count > 0 && !_submissionUncertain;
 
             if (_submissionUncertain && _restoredPendingChallenge is not null)
             {
-                ChallengeCombo.SelectedItem = _challenges.FirstOrDefault(challenge => challenge.SelectionKey == _pendingChallengeKey)
+                ChallengeList.SelectedItem = _challenges.FirstOrDefault(challenge => challenge.SelectionKey == _pendingChallengeKey)
                     ?? _restoredPendingChallenge;
                 ResultInput.Text = _pendingResultValue ?? string.Empty;
                 ResultInput.IsEnabled = false;
@@ -237,10 +253,15 @@ public partial class SubmissionWindow : Window
                 RulesText.Text = "No live Challenge rules are available.";
                 SetStatus("Connected successfully. No live Challenges are available right now.");
             }
+            else if (_activeCaptureWarning is not null)
+            {
+                SetStatus(_activeCaptureWarning, warning: true);
+            }
             else
             {
-                SetStatus(_activeCaptureWarning ?? string.Empty, warning: _activeCaptureWarning is not null);
+                SetStatus(DetectionStatusMessage());
             }
+            UpdateDetectedDisplay();
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -263,13 +284,16 @@ public partial class SubmissionWindow : Window
             _loadingChallenges = false;
             RefreshButton.IsEnabled = !string.IsNullOrWhiteSpace(_deviceToken) && !_submissionUncertain;
             UpdateSubmitState();
-            ChallengeCombo.Focus();
+            // One matching Challenge: skip straight to score entry. Otherwise start on the list.
+            var skipToScore = !_submissionUncertain && _detection.Matches.Count == 1 &&
+                              ReferenceEquals(ChallengeList.SelectedItem, _detection.Matches[0]) && ResultInput.IsEnabled;
+            SetStep(skipToScore ? Step.Score : Step.Challenge);
         }
     }
 
-    private void ChallengeCombo_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void ChallengeList_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge) { UpdateSubmitState(); return; }
+        if (ChallengeList.SelectedItem is not BridgeChallenge challenge) { UpdateSubmitState(); return; }
         if (_submissionUncertain || _submissionSucceeded) return;
 
         _settings.LastChallengeKey = challenge.SelectionKey;
@@ -277,7 +301,16 @@ public partial class SubmissionWindow : Window
         UpdateChallengeDetails(challenge);
         ResultInput.Text = string.Empty;
         ResultInput.IsEnabled = true;
-        SetStatus($"Selected {challenge.Category}: {challenge.GameName}. Press {DisplayCabinetKey(_settings.CabinetConfirmKey)} to enter the result.");
+        _mismatchConfirmedFor = null;
+        if (!_loadingChallenges)
+        {
+            var warning = ChallengeMatcher.IsMismatch(_detectedGame, challenge);
+            SetStatus(warning
+                ? $"Heads up: you're playing {_detectedGame!.DisplayName}, but this Challenge is for {challenge.GameTitle}."
+                : $"Selected {challenge.GameTitle}. Press {DisplayCabinetKey(_settings.CabinetConfirmKey)} to enter your {(challenge.IsTimeResult ? "time" : "score")}.",
+                warning: warning);
+        }
+        ChallengeList.ScrollIntoView(challenge);
         UpdateSubmitState();
     }
 
@@ -348,7 +381,7 @@ public partial class SubmissionWindow : Window
 
     private void ResultInput_TextChanged(object? sender, TextChangedEventArgs e)
     {
-        if (!_formattingScoreInput && ChallengeCombo.SelectedItem is BridgeChallenge challenge && !challenge.IsTimeResult)
+        if (!_formattingScoreInput && ChallengeList.SelectedItem is BridgeChallenge challenge && !challenge.IsTimeResult)
             FormatScoreInputThousands();
         UpdateSubmitState();
     }
@@ -401,7 +434,7 @@ public partial class SubmissionWindow : Window
     {
         resultText = string.Empty;
         validationMessage = string.Empty;
-        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge)
+        if (ChallengeList.SelectedItem is not BridgeChallenge challenge)
         {
             validationMessage = "Select a live Challenge first.";
             return false;
@@ -488,10 +521,10 @@ public partial class SubmissionWindow : Window
 
     private void UpdateSubmitState()
     {
-        var hasChallenge = ChallengeCombo.SelectedItem is BridgeChallenge;
+        var hasChallenge = ChallengeList.SelectedItem is BridgeChallenge;
         var hasToken = !string.IsNullOrWhiteSpace(_deviceToken);
         var locked = _submissionUncertain || _submissionSucceeded;
-        ChallengeCombo.IsEnabled = hasToken && _challenges.Count > 0 && !locked && !_loadingChallenges && !_submitting;
+        ChallengeList.IsEnabled = hasToken && _challenges.Count > 0 && !locked && !_loadingChallenges && !_submitting;
         ResultInput.IsEnabled = hasChallenge && hasToken && !locked && !_submitting;
         RefreshButton.IsEnabled = hasToken && !_loadingChallenges && !_submitting && !locked;
         RetakeButton.IsEnabled = !_submitting && !_submissionUncertain && !_submissionSucceeded;
@@ -512,7 +545,7 @@ public partial class SubmissionWindow : Window
         else
         {
             SubmitButtonTitle.Text = "SUBMIT";
-            SubmitButtonSubtitle.Text = ChallengeCombo.SelectedItem is BridgeChallenge selected && selected.IsTimeResult ? "TIME" : "SCORE";
+            SubmitButtonSubtitle.Text = ChallengeList.SelectedItem is BridgeChallenge selected && selected.IsTimeResult ? "TIME" : "SCORE";
         }
 
         UpdateSubmitButtonGlow();
@@ -567,7 +600,7 @@ public partial class SubmissionWindow : Window
             SetStatus("Pair this PC with an Arcade League account before submitting.", warning: true);
             return;
         }
-        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge)
+        if (ChallengeList.SelectedItem is not BridgeChallenge challenge)
         {
             SetStatus("Select a live Challenge before submitting.", warning: true);
             return;
@@ -575,7 +608,20 @@ public partial class SubmissionWindow : Window
         if (!TryGetValidatedResult(out var resultText, out var validationMessage))
         {
             SetStatus(validationMessage, warning: true);
+            if (_step != Step.Score) SetStep(Step.Score);
             return;
+        }
+        // Guard against sending a score to the wrong Challenge: if Bridge detected a
+        // different game, the first press only warns and a second press confirms.
+        if (!_submissionUncertain && ChallengeMatcher.IsMismatch(_detectedGame, challenge))
+        {
+            var confirmation = $"{challenge.SelectionKey}|{resultText}";
+            if (_mismatchConfirmedFor != confirmation)
+            {
+                _mismatchConfirmedFor = confirmation;
+                SetStatus($"Check the Challenge: you're playing {_detectedGame!.DisplayName}, but this Challenge is for {challenge.GameTitle}. Press SUBMIT again to send it anyway, or {DisplayCabinetKey(_settings.CabinetBackKey)} to choose another Challenge.", warning: true);
+                return;
+            }
         }
         if (string.IsNullOrWhiteSpace(_deviceToken) ||
             (string.IsNullOrWhiteSpace(_pendingProofPath) && string.IsNullOrWhiteSpace(_screenshotPath)))
@@ -636,7 +682,7 @@ public partial class SubmissionWindow : Window
             try { _settings.Save(); }
             catch (Exception saveError) { confirmation += $" The result is published; a local retry marker could not be cleared ({saveError.Message})."; }
             ResultInput.IsEnabled = false;
-            ChallengeCombo.IsEnabled = false;
+            ChallengeList.IsEnabled = false;
             RefreshButton.IsEnabled = false;
             RetakeButton.IsEnabled = false;
             SetStatus(confirmation, success: true);
@@ -705,10 +751,15 @@ public partial class SubmissionWindow : Window
         await Task.Delay(250);
         try
         {
-            var capture = await ScreenshotCapture.CaptureActiveMonitorAsync();
+            var capture = await ScreenshotCapture.CaptureActiveMonitorAsync(_settings.AutoDetectGame, _settings.RetroArchNetworkPort);
             _screenshotPath = capture.Path;
             _activeCaptureWarning = capture.Warning;
             LoadPreview(capture.Path);
+            if (capture.DetectedGame is not null && !_submissionUncertain && !_submissionSucceeded)
+            {
+                _detectedGame = capture.DetectedGame;
+                ApplyDetectionToList();
+            }
             if (capture.Warning is not null)
                 SetStatus(capture.Warning, warning: true);
             else
@@ -745,100 +796,254 @@ public partial class SubmissionWindow : Window
     }
 
     private void Refresh_Click(object? sender, RoutedEventArgs e) => _ = RefreshChallengesAsync(preserveSelection: true);
-    private void UpdateQuitKeyHint()
-    {
-        var configuredKey = _settings.CabinetBackKey?.Trim();
-        if (string.IsNullOrWhiteSpace(configuredKey)) configuredKey = "Escape";
-        QuitKeyText.Text = configuredKey.ToUpperInvariant() switch
-        {
-            "ESCAPE" => "ESC",
-            "RETURN" => "ENTER",
-            "PAGEUP" => "PAGE UP",
-            "PAGEDOWN" => "PAGE DOWN",
-            "BACK" => "BACKSPACE",
-            _ => configuredKey.ToUpperInvariant()
-        };
-    }
-
     private void SetStatus(string message, bool warning = false, bool success = false)
     {
         StatusText.Text = message;
-        StatusText.Foreground = Brush.Parse(success ? "#91F1B2" : warning ? "#FFCE70" : "#91A7C5");
+        StatusText.Foreground = Brush.Parse(success ? "#7DFFB5" : warning ? "#FFD24B" : "#B5C0DD");
+        StatusDot.Fill = Brush.Parse(success ? "#55F39B" : warning ? "#FFD24B" : "#27CFFF");
+        StatusDot.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void SubmissionWindow_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (_submitting) return;
+        if (_submitting || _retaking) return;
         var key = e.Key.ToString();
 
-        if (string.Equals(key, _settings.CabinetBackKey, StringComparison.OrdinalIgnoreCase))
+        // While typing a score, number, separator and editing keys always go to the text box,
+        // even if they are also assigned as cabinet buttons (many encoders send "1" for Start).
+        if (_step == Step.Score && ResultInput.IsFocused && IsScoreTypingKey(e.Key)) return;
+
+        if (KeyMatches(key, _settings.CabinetBackKey, "Escape"))
         {
-            if (ChallengeCombo.IsDropDownOpen)
+            // Back steps out of score entry first; from the Challenge list it closes the popup.
+            // Bridge stays in the tray and the shortcut opens a fresh popup next time.
+            if (_step == Step.Score && !_submissionUncertain && !_submissionSucceeded) SetStep(Step.Challenge);
+            else Close();
+            e.Handled = true;
+            return;
+        }
+        if (KeyMatches(key, _settings.CabinetRetakeKey, "R"))
+        {
+            Retake_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+        }
+        if (KeyMatches(key, _settings.CabinetRefreshKey, "F5"))
+        {
+            _ = RefreshChallengesAsync(true); e.Handled = true; return;
+        }
+        if (KeyMatches(key, _settings.CabinetPreviousKey, "Up"))
+        {
+            if (_step == Step.Score) SetStep(Step.Challenge);
+            else NavigateChallenge(-1);
+            e.Handled = true; return;
+        }
+        if (KeyMatches(key, _settings.CabinetNextKey, "Down"))
+        {
+            if (_step == Step.Challenge) NavigateChallenge(1);
+            e.Handled = true; return;
+        }
+        if (KeyMatches(key, _settings.CabinetConfirmKey, "Enter"))
+        {
+            if (_step == Step.Challenge && !_submissionUncertain && !_submissionSucceeded)
             {
-                ChallengeCombo.IsDropDownOpen = false;
-                ChallengeCombo.Focus();
+                if (ChallengeList.SelectedItem is BridgeChallenge challenge && ResultInput.IsEnabled)
+                {
+                    SetStep(Step.Score);
+                    SetStatus($"Type your {(challenge.IsTimeResult ? "time" : "score")} on the keyboard, then press {DisplayCabinetKey(_settings.CabinetConfirmKey)} to submit.");
+                }
             }
-            else
+            else if (SubmitButton.IsEnabled)
             {
-                // The assigned cabinet Back key closes only the submission popup.
-                // Bridge remains alive in the tray and can be reopened with the global shortcut.
-                Close();
+                Submit_Click(this, new RoutedEventArgs());
             }
             e.Handled = true;
             return;
         }
-        if (string.Equals(key, _settings.CabinetRetakeKey, StringComparison.OrdinalIgnoreCase))
+
+        // Typing a number while on the Challenge list jumps straight to score entry. The key
+        // is not marked handled, so the character itself lands in the newly focused score box.
+        if (_step == Step.Challenge && IsDigitKey(e.Key) && ResultInput.IsEnabled)
+            SetStep(Step.Score);
+    }
+
+    private void SetStep(Step step, bool focus = true)
+    {
+        if (step == Step.Score && !ResultInput.IsEnabled) step = Step.Challenge;
+        _step = step;
+        StepChallengeCard.Classes.Set("active", step == Step.Challenge);
+        StepScoreCard.Classes.Set("active", step == Step.Score);
+        if (!focus) return;
+
+        if (step == Step.Score)
         {
-            Retake_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+            ResultInput.Focus();
+            ResultInput.CaretIndex = (ResultInput.Text ?? string.Empty).Length;
         }
-        if (string.Equals(key, _settings.CabinetRefreshKey, StringComparison.OrdinalIgnoreCase))
+        else
         {
-            _ = RefreshChallengesAsync(true); e.Handled = true; return;
-        }
-        if (string.Equals(key, _settings.CabinetPreviousKey, StringComparison.OrdinalIgnoreCase))
-        {
-            NavigateChallenge(-1); e.Handled = true; return;
-        }
-        if (string.Equals(key, _settings.CabinetNextKey, StringComparison.OrdinalIgnoreCase))
-        {
-            NavigateChallenge(1); e.Handled = true; return;
-        }
-        if (string.Equals(key, _settings.CabinetConfirmKey, StringComparison.OrdinalIgnoreCase))
-        {
-            if (ChallengeCombo.IsFocused || ChallengeCombo.IsDropDownOpen)
-            {
-                ChallengeCombo.IsDropDownOpen = false;
-                if (ChallengeCombo.SelectedItem is BridgeChallenge)
-                {
-                    ResultInput.Focus();
-                    ResultInput.CaretIndex = (ResultInput.Text ?? string.Empty).Length;
-                    var resultLabel = (ChallengeCombo.SelectedItem as BridgeChallenge)!.IsTimeResult ? "time" : "score";
-                    SetStatus($"Enter the {resultLabel}. Press {_settings.CabinetConfirmKey} again to submit.");
-                }
-            }
-            else if (ResultInput.IsFocused)
-            {
-                Submit_Click(this, new RoutedEventArgs());
-            }
-            else if (SubmitButton.IsFocused && SubmitButton.IsEnabled)
-            {
-                Submit_Click(this, new RoutedEventArgs());
-            }
-            e.Handled = true;
+            if (ChallengeList.SelectedItem is { } selected) ChallengeList.ScrollIntoView(selected);
+            if (ChallengeList.IsEnabled) ChallengeList.Focus();
+            else Focus();
         }
     }
 
     private void NavigateChallenge(int direction)
     {
         if (_challenges.Count == 0) { _ = RefreshChallengesAsync(true); return; }
-        var index = Math.Max(ChallengeCombo.SelectedIndex, 0);
+        if (!ChallengeList.IsEnabled) return;
+        var index = Math.Max(ChallengeList.SelectedIndex, 0);
         index = (index + direction + _challenges.Count) % _challenges.Count;
-        ChallengeCombo.SelectedIndex = index;
-        ChallengeCombo.Focus();
+        ChallengeList.SelectedIndex = index;
+        ChallengeList.Focus();
+    }
+
+    private static bool KeyMatches(string pressed, string? configured, string fallback)
+    {
+        var wanted = string.IsNullOrWhiteSpace(configured) ? fallback : configured.Trim();
+        return string.Equals(NormaliseKeyName(pressed), NormaliseKeyName(wanted), StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Avalonia reports Enter as "Return" (the two names share a value).
+    private static string NormaliseKeyName(string key) => key.Equals("Return", StringComparison.OrdinalIgnoreCase) ? "Enter" : key;
+
+    private static bool IsDigitKey(Key key) => key is >= Key.D0 and <= Key.D9 or >= Key.NumPad0 and <= Key.NumPad9;
+
+    private bool IsScoreTypingKey(Key key)
+    {
+        if (IsDigitKey(key)) return true;
+        if (key is Key.OemPeriod or Key.Decimal or Key.OemComma or Key.OemSemicolon or Key.Delete
+            or Key.Left or Key.Right or Key.Home or Key.End) return true;
+        // Backspace edits the score; only on an empty box can it act as a cabinet Back key.
+        return key == Key.Back && !string.IsNullOrEmpty(ResultInput.Text);
+    }
+
+    private void UpdateKeyLegend()
+    {
+        LegendPrevKey.Text = DisplayKey(_settings.CabinetPreviousKey, "Up");
+        LegendNextKey.Text = DisplayKey(_settings.CabinetNextKey, "Down");
+        LegendConfirmKey.Text = DisplayKey(_settings.CabinetConfirmKey, "Enter");
+        LegendRetakeKey.Text = DisplayKey(_settings.CabinetRetakeKey, "R");
+        QuitKeyText.Text = DisplayKey(_settings.CabinetBackKey, "Escape");
+        RetakeKeyText.Text = LegendRetakeKey.Text;
+        RefreshKeyText.Text = DisplayKey(_settings.CabinetRefreshKey, "F5");
+        SubmitKeyText.Text = LegendConfirmKey.Text;
+    }
+
+    private static string DisplayKey(string? key, string fallback)
+    {
+        var value = (string.IsNullOrWhiteSpace(key) ? fallback : key.Trim()).ToUpperInvariant();
+        return value switch
+        {
+            "ESCAPE" => "ESC",
+            "RETURN" or "ENTER" => "ENTER",
+            "UP" => "▲",
+            "DOWN" => "▼",
+            "LEFT" => "◀",
+            "RIGHT" => "▶",
+            "PAGEUP" => "PG UP",
+            "PAGEDOWN" => "PG DN",
+            "BACK" => "BKSP",
+            "SPACE" => "SPACE",
+            _ when value.Length == 2 && value[0] == 'D' && char.IsDigit(value[1]) => value[1..],
+            _ when value.StartsWith("NUMPAD", StringComparison.Ordinal) => "NUM " + value[6..],
+            _ => value
+        };
     }
 
     private static string DisplayCabinetKey(string key) => key switch
     {
-        "Up" => "UP", "Down" => "DOWN", "Enter" => "START", "Escape" => "BACK", _ => key.ToUpperInvariant()
+        "Up" => "UP", "Down" => "DOWN", "Enter" or "Return" => "START", "Escape" => "BACK", _ => DisplayKey(key, key)
     };
+
+    // ===== Game detection =====
+
+    private void ComputeDetection()
+    {
+        foreach (var challenge in _challenges) challenge.IsDetected = false;
+        _detection = ChallengeMatcher.Match(_settings.AutoDetectGame ? _detectedGame : null, _challenges);
+        foreach (var challenge in _detection.Matches) challenge.IsDetected = true;
+    }
+
+    /// <summary>Re-applies detection after a Retake found a different game.</summary>
+    private void ApplyDetectionToList()
+    {
+        if (!_challengesLoaded) { UpdateDetectedDisplay(); return; }
+        var previous = ChallengeList.SelectedItem as BridgeChallenge;
+        ComputeDetection();
+        ChallengeList.ItemsSource = null;
+        ChallengeList.ItemsSource = _challenges.ToList();
+        ChallengeList.SelectedItem = _detection.Matches.Count > 0 ? _detection.Matches[0] : previous;
+        UpdateDetectedDisplay();
+    }
+
+    private void UpdateDetectedDisplay()
+    {
+        string title, detail, pill, pillBackground, pillForeground, band;
+        var game = _detectedGame;
+        if (!_settings.AutoDetectGame)
+        {
+            (title, detail) = ("Auto-detect is off", "Choose your Challenge from the list. Turn detection on in Bridge Settings.");
+            (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
+        }
+        else if (game is null)
+        {
+            (title, detail) = ("No game detected", "Bridge recognises MAME, HBMAME, FinalBurn Neo and RetroArch. Choose your Challenge from the list.");
+            (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
+        }
+        else if (!game.HasRom && string.IsNullOrWhiteSpace(game.GameTitle))
+        {
+            title = $"{game.EmulatorLabel} is running";
+            detail = game.Emulator == EmulatorKind.RetroArch
+                ? "Couldn't tell which game is loaded. Turn on Network Commands in RetroArch (Settings › Network) so Bridge can ask it."
+                : "Couldn't tell which game is loaded. Choose your Challenge from the list.";
+            (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
+        }
+        else
+        {
+            title = game.DisplayName;
+            var parts = new List<string> { game.EmulatorLabel };
+            if (game.HasRom && !string.Equals(game.RomName, title, StringComparison.OrdinalIgnoreCase)) parts.Add($"ROM {game.RomName}");
+            else if (game.HasRom) parts.Add("ROM");
+            parts.Add($"read from {game.Source}");
+            detail = string.Join("  ·  ", parts);
+
+            if (!_challengesLoaded)
+                (pill, pillBackground, pillForeground, band) = ("CHECKING LIVE CHALLENGES", "#16213D", "#B5C0DD", "#27CFFF");
+            else if (_detection.Matches.Count == 1)
+                (pill, pillBackground, pillForeground, band) = ("CHALLENGE SELECTED AUTOMATICALLY", "#0F3B2A", "#7DFFB5", "#55F39B");
+            else if (_detection.Matches.Count > 1)
+                (pill, pillBackground, pillForeground, band) = ($"{_detection.Matches.Count} CHALLENGES FOR THIS GAME · CHOOSE ONE", "#0B2A3A", "#6FDCFF", "#27CFFF");
+            else
+                (pill, pillBackground, pillForeground, band) = ("NO LIVE CHALLENGE FOR THIS GAME", "#3A2A0B", "#FFD24B", "#FFD24B");
+        }
+
+        DetectedTitleText.Text = title;
+        DetectedDetailText.Text = detail;
+        DetectedPillText.Text = pill;
+        DetectedPill.Background = Brush.Parse(pillBackground);
+        DetectedPillText.Foreground = Brush.Parse(pillForeground);
+        var colour = Color.Parse(band);
+        DetectedBand.Background = new LinearGradientBrush
+        {
+            StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0, colour.R, colour.G, colour.B), 0),
+                new GradientStop(colour, 0.5),
+                new GradientStop(Color.FromArgb(0, colour.R, colour.G, colour.B), 1)
+            }
+        };
+    }
+
+    private string DetectionStatusMessage()
+    {
+        var confirm = DisplayCabinetKey(_settings.CabinetConfirmKey);
+        if (_detectedGame is not null && _detection.Matches.Count == 1)
+            return $"{_detection.Matches[0].GameTitle} selected for you. Type your score and press {confirm}.";
+        if (_detection.Matches.Count > 1)
+            return $"More than one Challenge uses this game. Pick the right one, then press {confirm}.";
+        if (_detectedGame is not null && (_detectedGame.HasRom || !string.IsNullOrWhiteSpace(_detectedGame.GameTitle)))
+            return $"{_detectedGame.DisplayName} has no live Challenge right now. Choose a Challenge if you meant a different one.";
+        return $"Choose your Challenge, then press {confirm}.";
+    }
 }

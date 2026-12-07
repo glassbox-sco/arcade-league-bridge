@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         {
             // The pixels are grabbed before the first await, so the evidence is the game
             // screen, not Bridge UI. Encoding and saving then run off the UI thread.
-            capture = await ScreenshotCapture.CaptureActiveMonitorAsync();
+            capture = await ScreenshotCapture.CaptureActiveMonitorAsync(_settings.AutoDetectGame, _settings.RetroArchNetworkPort);
         }
         catch (Exception ex)
         {
@@ -182,7 +182,7 @@ public partial class MainWindow : Window
             _capturing = false;
         }
 
-        _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning);
+        _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning, capture.DetectedGame);
         var localWindow = _submissionWindow;
         localWindow.Closed += (_, _) =>
         {
