@@ -1,0 +1,33 @@
+<Window x:Class="ArcadeLeagueBridge.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Arcade League Bridge"
+        Width="1320" Height="880" MinWidth="1080" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent" CanResize="True" ShowInTaskbar="False"
+        Icon="/Assets/ArcadeLeagueBridge.ico" KeyDown="MainWindow_KeyDown">
+  <Grid Background="Transparent">
+    <Border x:Name="NeonFrame" Margin="9" BorderThickness="3" CornerRadius="24"
+            Background="{StaticResource ArcadePanelGradient}" ClipToBounds="True">
+      <Grid RowDefinitions="44,*" Margin="14">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Background="#0D1423"
+              PointerPressed="TitleBar_PointerPressed">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10" Margin="8,0,0,0">
+            <Image Source="/Assets/ArcadeLeagueBridge-1024.png" Width="24" Height="24" />
+            <TextBlock Text="ARCADE LEAGUE BRIDGE" FontSize="13" FontWeight="ExtraBold"
+                       Foreground="#DDEBFF" VerticalAlignment="Center" />
+            <TextBlock Text="v0.6.0 · AVALONIA PREVIEW 9" FontSize="10" Foreground="#7F91B1"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button Classes="titlebar" Content="—" Width="38" Height="32" Click="Minimize_Click" />
+            <Button Classes="titlebar" Content="□" Width="38" Height="32" Click="Maximize_Click" />
+            <Button Classes="titlebar close" Content="×" Width="38" Height="32" Click="Close_Click" />
+          </StackPanel>
+        </Grid>
+        <ContentControl x:Name="PageHost" Grid.Row="1" Margin="8,12,8,5" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

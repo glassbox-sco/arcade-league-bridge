@@ -1,0 +1,79 @@
+<UserControl x:Class="ArcadeLeagueBridge.Views.SettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent" KeyDown="OnKeyDown">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20,8,20,8">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+      <StackPanel Spacing="3">
+        <TextBlock Text="SETTINGS" FontSize="30" FontWeight="Black" Foreground="#19DDF4" />
+        <TextBlock Text="Personalise how Arcade League Bridge starts, connects and captures your games."
+                   Foreground="#AFC4E2" FontSize="13" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="arcade" Content="←  DASHBOARD" Width="174" Height="46" Click="Back_Click" />
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="13">
+        <Border Classes="neon-card" BorderBrush="#19DDF4">
+          <StackPanel Spacing="11">
+            <StackPanel Spacing="3">
+              <TextBlock Text="GLOBAL SUBMISSION SHORTCUT" Classes="section-title" />
+              <TextBlock Text="Choose a key combination that does not conflict with your emulator or frontend. Ctrl + F10 is a useful example."
+                         Foreground="#AFC4E2" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <Border Background="#07111F" BorderBrush="#3B597B" BorderThickness="1.4" CornerRadius="11" Padding="15,11">
+                <TextBlock x:Name="HotkeyDisplay" Text="F10" FontSize="23" FontWeight="Black" Foreground="#FFFFFF"
+                           HorizontalAlignment="Center" />
+              </Border>
+              <Button Grid.Column="1" x:Name="AssignHotkeyButton" Classes="arcade secondary"
+                      Content="ASSIGN SHORTCUT" Width="220" Click="AssignHotkey_Click" />
+            </Grid>
+            <Border Background="#0D1B2C" CornerRadius="9" Padding="11,8">
+              <TextBlock x:Name="HotkeyCaptureHint" Text="Click Assign Shortcut, then press your desired key combination."
+                         Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="neon-card" BorderBrush="#B85CFF">
+          <StackPanel Spacing="9">
+            <TextBlock Text="STARTUP &amp; NOTIFICATIONS" Classes="section-title" />
+            <CheckBox x:Name="RunAtStartupCheck" Classes="arcade"
+                      Content="Start Arcade League Bridge automatically when I sign in to Windows" />
+            <CheckBox x:Name="StartMinimizedCheck" Classes="arcade"
+                      Content="Start in the system tray and hide the setup window" />
+            <CheckBox x:Name="NotificationsCheck" Classes="arcade"
+                      Content="Show notifications when submissions succeed or fail" />
+            <TextBlock Text="By default, Bridge starts quietly in the system tray. Open it from the tray icon whenever you want to pair this PC, check the account, or configure cabinet controls."
+                       Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="neon-card" BorderBrush="#2879D8">
+          <StackPanel Spacing="7">
+            <TextBlock Text="SCREENSHOT EVIDENCE" Classes="section-title" />
+            <TextBlock Text="Screenshots are captured at the original display resolution. Bridge uses lossless WebP when it produces a smaller file than lossless PNG; otherwise it keeps the PNG. No cropping or resizing is applied."
+                       Foreground="#C6D5EC" TextWrapping="Wrap" FontSize="12" />
+            <TextBlock Text="Maximum upload size: 15 MB · Private Arcade League evidence storage"
+                       Foreground="#91A7C5" FontSize="11" />
+            <TextBlock Text="Local copies are saved here:" Foreground="#C6D5EC" FontSize="12" />
+            <TextBlock x:Name="ScreenshotsFolderText" Text="Pictures\Arcade League Bridge\Screenshots"
+                       Foreground="#20E9FF" FontSize="12" TextWrapping="Wrap" />
+            <Button Classes="arcade secondary" Content="OPEN SCREENSHOTS FOLDER"
+                    Width="260" HorizontalAlignment="Left" Click="OpenScreenshotsFolder_Click" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+      <TextBlock x:Name="SaveStatus" Text="Changes are stored on this PC."
+                 Foreground="#91A7C5" FontSize="12" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+        <Button Classes="arcade" Content="CANCEL" Width="120" Click="Back_Click" />
+        <Button Classes="arcade primary" Content="SAVE SETTINGS" Width="180" Click="Save_Click" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

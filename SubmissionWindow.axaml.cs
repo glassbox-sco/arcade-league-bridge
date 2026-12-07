@@ -1,0 +1,844 @@
+using System.Globalization;
+using System.Net;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using SkiaSharp;
+
+namespace ArcadeLeagueBridge;
+
+public partial class SubmissionWindow : Window
+{
+    private static readonly Regex TimeResultPattern = new(@"^[0-9]+(?:\.[0-9]+)?$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex WholeNumberPattern = new(@"^[0-9]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly BigInteger JavaScriptSafeIntegerMaximum = new(9_007_199_254_740_991L);
+
+    private readonly BridgeSettings _settings;
+    private readonly BridgeApiClient _api = new();
+    private readonly RainbowFrameAnimator _rainbow;
+    private string? _screenshotPath;
+    private readonly List<BridgeChallenge> _challenges = [];
+    private Bitmap? _previewBitmap;
+    private string? _deviceToken;
+    private string? _pendingProofPath;
+    private Guid? _pendingIdempotencyKey;
+    private string? _pendingChallengeKey;
+    private string? _pendingResultValue;
+    private BridgeChallenge? _restoredPendingChallenge;
+    private bool _loadingChallenges;
+    private bool _submitting;
+    private bool _submissionUncertain;
+    private bool _submissionSucceeded;
+    private bool _pendingBelongsToDifferentDevice;
+    private bool _formattingScoreInput;
+    private bool _retaking;
+    private bool _submitButtonHovered;
+    private bool _submitButtonFocused;
+
+    public string? CurrentScreenshotPath => _screenshotPath;
+
+    // Public parameterless constructor keeps this XAML class available to Avalonia's runtime loader.
+    // The normal application flow supplies the captured screenshot explicitly.
+    public SubmissionWindow() : this(string.Empty, BridgeSettings.Load()) { }
+
+    private readonly string? _captureWarning;
+    private string? _activeCaptureWarning;
+
+    public SubmissionWindow(string screenshotPath, BridgeSettings settings, string? captureWarning = null)
+    {
+        _captureWarning = captureWarning;
+        _activeCaptureWarning = captureWarning;
+        InitializeComponent();
+        _settings = settings;
+        _screenshotPath = screenshotPath;
+        _rainbow = new RainbowFrameAnimator(NeonFrame, 0.22);
+        UpdateQuitKeyHint();
+
+        RestorePendingSubmission();
+        LoadPreviewIfAvailable();
+        if (!string.IsNullOrWhiteSpace(_captureWarning)) SetStatus(_captureWarning, warning: true);
+        Opened += SubmissionWindow_Opened;
+        Closed += (_, _) =>
+        {
+            _rainbow.Dispose();
+            _previewBitmap?.Dispose();
+            _api.Dispose();
+        };
+        UpdateSubmitState();
+    }
+
+    private void RestorePendingSubmission()
+    {
+        var pending = _settings.GetPendingSubmission();
+        if (pending is null) return;
+
+        if (!string.IsNullOrWhiteSpace(_settings.DeviceId) &&
+            string.Equals(pending.DeviceId, _settings.DeviceId, StringComparison.OrdinalIgnoreCase))
+        {
+            _restoredPendingChallenge = pending.GetChallenge();
+            if (_restoredPendingChallenge is not null && Guid.TryParse(pending.IdempotencyKey, out var savedKey) &&
+                !string.IsNullOrWhiteSpace(pending.ProofPath) && !string.IsNullOrWhiteSpace(pending.ResultValue))
+            {
+                _pendingProofPath = pending.ProofPath;
+                _pendingIdempotencyKey = savedKey;
+                _pendingChallengeKey = _restoredPendingChallenge.SelectionKey;
+                _pendingResultValue = pending.ResultValue;
+                _submissionUncertain = true;
+            }
+            else
+            {
+                _restoredPendingChallenge = null;
+                _settings.ClearPendingSubmission();
+                try { _settings.Save(); } catch { }
+            }
+        }
+        else
+        {
+            _pendingBelongsToDifferentDevice = true;
+        }
+    }
+
+    private void LoadPreviewIfAvailable()
+    {
+        var path = _screenshotPath;
+        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+        {
+            try
+            {
+                using var decoded = SKBitmap.Decode(path)
+                    ?? throw new InvalidDataException("The captured screenshot could not be decoded.");
+                using var png = decoded.Encode(SKEncodedImageFormat.Png, 100)
+                    ?? throw new InvalidDataException("The screenshot preview could not be prepared.");
+                using var stream = new MemoryStream(png.ToArray());
+                _previewBitmap = new Bitmap(stream);
+                ScreenshotPreview.Source = _previewBitmap;
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"The screenshot file is still retained, but its preview could not be displayed: {ex.Message}", warning: true);
+            }
+        }
+    }
+
+    private async void SubmissionWindow_Opened(object? sender, EventArgs e)
+    {
+        try
+        {
+            _deviceToken = _settings.GetDeviceToken();
+        }
+        catch (Exception ex)
+        {
+            SetConnectionDisplay("ERROR", "· RECONNECT", connected: false);
+            PlayerNameText.Text = _settings.PlayerDisplayName ?? "ACCOUNT CREDENTIAL UNAVAILABLE";
+            AccountStatusText.Text = "Reconnect this machine from the Bridge dashboard";
+            SetStatus($"The saved machine credential could not be read: {ex.Message}", warning: true);
+            UpdateSubmitState();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_deviceToken))
+        {
+            SetConnectionDisplay("NOT PAIRED", "· PAIR THIS PC", connected: false);
+            PlayerNameText.Text = "ACCOUNT NOT PAIRED";
+            AccountStatusText.Text = "Connect this PC to load live Challenges";
+            ChallengeDetails.Text = "Connect this PC to an Arcade League player account before retrieving live Challenges.";
+            SetStatus("This PC is not paired. Close this popup and choose Connect to Arcade League in the main Bridge window.", warning: true);
+            UpdateSubmitState();
+            return;
+        }
+
+        if (_pendingBelongsToDifferentDevice)
+        {
+            SetConnectionDisplay("PENDING", "· ORIGINAL PC REQUIRED", connected: false);
+            PlayerNameText.Text = _settings.PlayerDisplayName ?? "PLAYER ACCOUNT";
+            AccountStatusText.Text = "Unconfirmed result is saved on another machine";
+            ChallengeDetails.Text = "A previous unconfirmed submission belongs to a different paired machine. Reconnect the original machine to retry it safely.";
+            SetStatus("A saved retry belongs to another machine. It has been preserved and will not be sent with this device.", warning: true);
+            UpdateSubmitState();
+            return;
+        }
+
+        SetConnectionDisplay("CONNECTED", $"· {(_settings.DeviceName ?? Environment.MachineName).ToUpperInvariant()}", connected: true);
+        PlayerNameText.Text = _settings.PlayerDisplayName ?? "ARCADE LEAGUE PLAYER";
+        AccountStatusText.Text = "Paired player account";
+        await RefreshChallengesAsync(preserveSelection: true);
+    }
+
+    private async Task RefreshChallengesAsync(bool preserveSelection)
+    {
+        if (_loadingChallenges || _submitting) return;
+        if (string.IsNullOrWhiteSpace(_deviceToken))
+        {
+            SetConnectionDisplay("NOT PAIRED", "· PAIR THIS PC", connected: false);
+            SetStatus("This PC must be paired before it can retrieve Challenges.", warning: true);
+            return;
+        }
+
+        _loadingChallenges = true;
+        RefreshButton.IsEnabled = false;
+        ChallengeCombo.IsEnabled = false;
+        SetStatus("Retrieving live Challenges from Arcade League…");
+        try
+        {
+            var rememberedKey = preserveSelection
+                ? (ChallengeCombo.SelectedItem as BridgeChallenge)?.SelectionKey ?? _settings.LastChallengeKey
+                : null;
+            var result = await _api.GetLiveChallengesAsync(_deviceToken);
+            if (!string.IsNullOrWhiteSpace(result.PlayerUsername))
+            {
+                _settings.PlayerDisplayName = result.PlayerUsername;
+                try { _settings.Save(); } catch { }
+            }
+            PlayerNameText.Text = _settings.PlayerDisplayName ?? "ARCADE LEAGUE PLAYER";
+            _challenges.Clear();
+            _challenges.AddRange(result.Challenges
+                .Where(challenge => BridgeChallenge.IsSupportedType(challenge.ChallengeType)
+                    && !string.IsNullOrWhiteSpace(challenge.ChallengeIdOrId))
+                .OrderBy(challenge => challenge.EndsAt ?? DateTimeOffset.MaxValue));
+
+            if (_restoredPendingChallenge is not null &&
+                !_challenges.Any(challenge => challenge.SelectionKey == _restoredPendingChallenge.SelectionKey))
+                _challenges.Insert(0, _restoredPendingChallenge);
+
+            ChallengeCombo.ItemsSource = null;
+            ChallengeCombo.ItemsSource = _challenges.ToList();
+            BridgeChallenge? selected = _submissionUncertain
+                ? _challenges.FirstOrDefault(challenge => challenge.SelectionKey == _pendingChallengeKey)
+                : null;
+            if (selected is null && !string.IsNullOrWhiteSpace(rememberedKey))
+                selected = _challenges.FirstOrDefault(challenge => challenge.SelectionKey == rememberedKey);
+            selected ??= _challenges.FirstOrDefault();
+            ChallengeCombo.SelectedItem = selected;
+
+            SetConnectionDisplay("CONNECTED", $"· {(_settings.DeviceName ?? Environment.MachineName).ToUpperInvariant()}", connected: true);
+            AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
+            RefreshButton.IsEnabled = true;
+            ChallengeCombo.IsEnabled = _challenges.Count > 0 && !_submissionUncertain;
+
+            if (_submissionUncertain && _restoredPendingChallenge is not null)
+            {
+                ChallengeCombo.SelectedItem = _challenges.FirstOrDefault(challenge => challenge.SelectionKey == _pendingChallengeKey)
+                    ?? _restoredPendingChallenge;
+                ResultInput.Text = _pendingResultValue ?? string.Empty;
+                ResultInput.IsEnabled = false;
+                SetStatus("A previous result has an uncertain status. Retry the exact same submission to check it safely.", warning: true);
+            }
+            else if (_challenges.Count == 0)
+            {
+                ChallengeDetails.Text = "No eligible live Challenges are currently available across Arcade, Racing, Shoot 'em Ups or Light Gun Shootout.";
+                ResultInput.Text = string.Empty;
+                ResultInput.IsEnabled = false;
+                ResultLabel.Text = "ENTER SCORE OR TIME";
+                ResultHint.Text = "When a Challenge goes live, use REFRESH CHALLENGES to load it.";
+                RulesText.Text = "No live Challenge rules are available.";
+                SetStatus("Connected successfully. No live Challenges are available right now.");
+            }
+            else
+            {
+                SetStatus(_activeCaptureWarning ?? string.Empty, warning: _activeCaptureWarning is not null);
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            SetConnectionDisplay("CONNECTED", "· API NOT READY", connected: false);
+            PlayerNameText.Text = _settings.PlayerDisplayName ?? "PLAYER ACCOUNT";
+            AccountStatusText.Text = "The unified Challenge API could not be reached";
+            ChallengeDetails.Text = "The unified Challenge API endpoint is not available. Check the Arcade League Bridge API deployment.";
+            SetStatus($"Challenge API not found. {ex.Message}", warning: true);
+        }
+        catch (Exception ex)
+        {
+            SetConnectionDisplay("OFFLINE", "· TRY AGAIN", connected: false);
+            PlayerNameText.Text = _settings.PlayerDisplayName ?? "PLAYER ACCOUNT";
+            AccountStatusText.Text = "Check the network connection and refresh";
+            ChallengeDetails.Text = "Arcade League could not return the live Challenge list. Check the internet connection and try refreshing.";
+            SetStatus($"Could not load Challenges: {ex.Message}", warning: true);
+        }
+        finally
+        {
+            _loadingChallenges = false;
+            RefreshButton.IsEnabled = !string.IsNullOrWhiteSpace(_deviceToken) && !_submissionUncertain;
+            UpdateSubmitState();
+            ChallengeCombo.Focus();
+        }
+    }
+
+    private void ChallengeCombo_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge) { UpdateSubmitState(); return; }
+        if (_submissionUncertain || _submissionSucceeded) return;
+
+        _settings.LastChallengeKey = challenge.SelectionKey;
+        try { _settings.Save(); } catch { }
+        UpdateChallengeDetails(challenge);
+        ResultInput.Text = string.Empty;
+        ResultInput.IsEnabled = true;
+        SetStatus($"Selected {challenge.Category}: {challenge.GameName}. Press {DisplayCabinetKey(_settings.CabinetConfirmKey)} to enter the result.");
+        UpdateSubmitState();
+    }
+
+    private void UpdateChallengeDetails(BridgeChallenge challenge)
+    {
+        var gameName = string.IsNullOrWhiteSpace(challenge.GameName) ? challenge.Name : challenge.GameName;
+        var heading = string.Join("  •  ", new[] { challenge.Category, gameName }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        var seasonParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(challenge.SeasonName)) seasonParts.Add(challenge.SeasonName);
+        if (challenge.WeekNumber.HasValue) seasonParts.Add($"Week {challenge.WeekNumber.Value}");
+        var formatLine = string.Join("  •  ", new[] { challenge.DisplayFormat, string.Join(" · ", seasonParts) }
+            .Where(v => !string.IsNullOrWhiteSpace(v)));
+        var contextParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(challenge.StartingPoint)) contextParts.Add($"Start: {challenge.StartingPoint}");
+        if (!string.IsNullOrWhiteSpace(challenge.SpecificLevel)) contextParts.Add($"Level: {challenge.SpecificLevel}");
+        if (challenge.EndsAt.HasValue) contextParts.Add($"Ends: {challenge.EndsAt.Value.ToLocalTime():ddd d MMM, HH:mm}");
+        ChallengeDetails.Text = string.Join("\n", new[] { heading, formatLine, string.Join("  •  ", contextParts) }
+            .Where(v => !string.IsNullOrWhiteSpace(v)));
+
+        UpdatePersonalBestDisplay(challenge);
+        ResultLabel.Text = challenge.IsTimeResult ? "ENTER TIME" : "ENTER SCORE";
+        var decimals = challenge.IsTimeResult ? Math.Clamp(challenge.EffectiveDecimalPlaces, 0, 2) : 0;
+        ResultHint.Text = challenge.IsTimeResult
+            ? $"Enter seconds (92.35) or minutes:seconds (1:32.35), with up to {decimals} decimal places."
+            : "Whole-number score · commas are inserted automatically (example: 123,456).";
+        var direction = string.Equals(challenge.EffectiveRankingDirection, "lower", StringComparison.OrdinalIgnoreCase)
+            ? "Lowest result wins." : "Highest result wins.";
+        var ruleText = string.IsNullOrWhiteSpace(challenge.Rules) ? "" : challenge.Rules.Trim();
+        RulesText.Text = string.IsNullOrWhiteSpace(ruleText) ? direction : $"{direction}  {ruleText}";
+        ToolTip.SetTip(RulesText, string.IsNullOrWhiteSpace(ruleText) ? direction : $"{direction}\n\n{ruleText}");
+    }
+
+    private void UpdatePersonalBestDisplay(BridgeChallenge challenge)
+    {
+        // Null means the paired Edge Function is an older build and has not yet
+        // returned the personal-best fields. False means this category is not
+        // currently supported by the verified-score lookup.
+        if (challenge.PersonalBestAvailable is null)
+        {
+            PersonalBestText.Text = "PERSONAL BEST · API UPDATE REQUIRED";
+            PersonalBestText.Foreground = Brush.Parse("#FFBF69");
+            return;
+        }
+
+        if (challenge.PersonalBestAvailable == false)
+        {
+            PersonalBestText.Text = "PERSONAL BEST · NOT AVAILABLE FOR THIS CHALLENGE TYPE";
+            PersonalBestText.Foreground = Brush.Parse("#91A7C5");
+            return;
+        }
+
+        if (!challenge.PersonalBest.HasValue)
+        {
+            PersonalBestText.Text = "YOUR CURRENT BEST · NO VERIFIED RESULT YET";
+            PersonalBestText.Foreground = Brush.Parse("#FFD86B");
+            return;
+        }
+
+        var displayCulture = CultureInfo.GetCultureInfo("en-GB");
+        var value = challenge.IsTimeResult
+            ? $"{challenge.PersonalBest.Value.ToString($"N{Math.Clamp(challenge.EffectiveDecimalPlaces, 0, 2)}", displayCulture)} SEC"
+            : challenge.PersonalBest.Value.ToString("N0", displayCulture);
+        PersonalBestText.Text = challenge.IsTimeResult
+            ? $"YOUR BEST TIME · {value}"
+            : $"YOUR CURRENT BEST · {value}";
+        PersonalBestText.Foreground = Brush.Parse("#FFD86B");
+    }
+
+    private void ResultInput_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (!_formattingScoreInput && ChallengeCombo.SelectedItem is BridgeChallenge challenge && !challenge.IsTimeResult)
+            FormatScoreInputThousands();
+        UpdateSubmitState();
+    }
+
+    private void FormatScoreInputThousands()
+    {
+        var currentText = ResultInput.Text ?? string.Empty;
+        if (string.IsNullOrEmpty(currentText)) return;
+        if (currentText.Any(character => !(character is >= '0' and <= '9') && character != ',' && !char.IsWhiteSpace(character))) return;
+        var digits = new string(currentText.Where(character => character is >= '0' and <= '9').ToArray());
+        if (digits.Length <= 3) return;
+        var formatted = AddThousandsSeparators(digits);
+        if (string.Equals(currentText, formatted, StringComparison.Ordinal)) return;
+        var oldCaret = Math.Clamp(ResultInput.CaretIndex, 0, currentText.Length);
+        var digitsBeforeCaret = currentText.Take(oldCaret).Count(character => character is >= '0' and <= '9');
+        _formattingScoreInput = true;
+        try
+        {
+            ResultInput.Text = formatted;
+            ResultInput.CaretIndex = GetCaretIndexAfterDigitCount(formatted, digitsBeforeCaret);
+        }
+        finally { _formattingScoreInput = false; }
+    }
+
+    private static string AddThousandsSeparators(string digits)
+    {
+        if (digits.Length <= 3) return digits;
+        var firstGroupLength = digits.Length % 3;
+        if (firstGroupLength == 0) firstGroupLength = 3;
+        var builder = new System.Text.StringBuilder(digits.Length + (digits.Length - 1) / 3);
+        builder.Append(digits.AsSpan(0, firstGroupLength));
+        for (var index = firstGroupLength; index < digits.Length; index += 3)
+        {
+            builder.Append(',');
+            builder.Append(digits.AsSpan(index, 3));
+        }
+        return builder.ToString();
+    }
+
+    private static int GetCaretIndexAfterDigitCount(string formatted, int digitCount)
+    {
+        if (digitCount <= 0) return 0;
+        var seen = 0;
+        for (var index = 0; index < formatted.Length; index++)
+            if (formatted[index] is >= '0' and <= '9' && ++seen == digitCount) return index + 1;
+        return formatted.Length;
+    }
+
+    private bool TryGetValidatedResult(out string resultText, out string validationMessage)
+    {
+        resultText = string.Empty;
+        validationMessage = string.Empty;
+        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge)
+        {
+            validationMessage = "Select a live Challenge first.";
+            return false;
+        }
+        var input = (ResultInput.Text ?? string.Empty).Trim();
+        if (!challenge.IsTimeResult)
+        {
+            var normalizedInput = Regex.Replace(input, @"[\s,\u00a0]", string.Empty);
+            if (!WholeNumberPattern.IsMatch(normalizedInput) ||
+                !BigInteger.TryParse(normalizedInput, NumberStyles.None, CultureInfo.InvariantCulture, out var integerValue) || integerValue <= BigInteger.Zero)
+            {
+                validationMessage = "Enter a positive whole-number score. Commas and spaces are allowed, for example 123,456.";
+                return false;
+            }
+            if ((challenge.ChallengeType is "arcade" or "racing") && integerValue > JavaScriptSafeIntegerMaximum)
+            {
+                validationMessage = "This score must not exceed 9,007,199,254,740,991.";
+                return false;
+            }
+            if (challenge.ChallengeType == "shoot_em_ups" && integerValue > long.MaxValue)
+            {
+                validationMessage = "Shoot 'em Ups scores must fit within the supported 64-bit score range.";
+                return false;
+            }
+            resultText = integerValue.ToString(CultureInfo.InvariantCulture);
+            return true;
+        }
+
+        var allowedDecimalPlaces = Math.Clamp(challenge.EffectiveDecimalPlaces, 0, 2);
+        if (!TryParseTimeInput(input, out var timeValue, out var enteredDecimalPlaces))
+        {
+            validationMessage = "Enter the time as seconds (92.35) or minutes:seconds (1:32.35).";
+            return false;
+        }
+        if (enteredDecimalPlaces > allowedDecimalPlaces)
+        {
+            validationMessage = $"This Challenge accepts no more than {allowedDecimalPlaces} decimal places.";
+            return false;
+        }
+        if (timeValue <= 0)
+        {
+            validationMessage = "Enter a time greater than zero.";
+            return false;
+        }
+        resultText = timeValue.ToString("0.############################", CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    /// <summary>
+    /// Accepts "92.35", "1:32.35" or "1:01:32.35" and returns the total in seconds.
+    /// Minutes and seconds after a colon must be below 60.
+    /// </summary>
+    internal static bool TryParseTimeInput(string input, out decimal totalSeconds, out int decimalPlaces)
+    {
+        totalSeconds = 0;
+        decimalPlaces = 0;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+        var parts = input.Trim().Split(':');
+        if (parts.Length > 3) return false;
+
+        var secondsPart = parts[^1];
+        if (!TimeResultPattern.IsMatch(secondsPart)) return false;
+        var decimalPoint = secondsPart.IndexOf('.');
+        decimalPlaces = decimalPoint < 0 ? 0 : secondsPart.Length - decimalPoint - 1;
+        if (!decimal.TryParse(secondsPart, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds))
+            return false;
+        if (parts.Length > 1 && seconds >= 60) return false;
+
+        decimal multiplier = 60;
+        for (var index = parts.Length - 2; index >= 0; index--)
+        {
+            if (!WholeNumberPattern.IsMatch(parts[index]) ||
+                !decimal.TryParse(parts[index], NumberStyles.None, CultureInfo.InvariantCulture, out var unit))
+                return false;
+            // Minutes must be below 60 only when hours are also given.
+            if (index > 0 && unit >= 60) return false;
+            seconds += unit * multiplier;
+            multiplier *= 60;
+        }
+
+        totalSeconds = seconds;
+        return true;
+    }
+
+    private void UpdateSubmitState()
+    {
+        var hasChallenge = ChallengeCombo.SelectedItem is BridgeChallenge;
+        var hasToken = !string.IsNullOrWhiteSpace(_deviceToken);
+        var locked = _submissionUncertain || _submissionSucceeded;
+        ChallengeCombo.IsEnabled = hasToken && _challenges.Count > 0 && !locked && !_loadingChallenges && !_submitting;
+        ResultInput.IsEnabled = hasChallenge && hasToken && !locked && !_submitting;
+        RefreshButton.IsEnabled = hasToken && !_loadingChallenges && !_submitting && !locked;
+        RetakeButton.IsEnabled = !_submitting && !_submissionUncertain && !_submissionSucceeded;
+        // Keep the button interactive while the form is incomplete so it can show its
+        // hover/focus glow. Submit_Click performs the authoritative validation and
+        // reports missing connection, challenge, or result details without uploading.
+        SubmitButton.IsEnabled = !_submitting && !_submissionSucceeded;
+        if (_submissionUncertain)
+        {
+            SubmitButtonTitle.Text = "RETRY";
+            SubmitButtonSubtitle.Text = "SAME RESULT";
+        }
+        else if (_submissionSucceeded)
+        {
+            SubmitButtonTitle.Text = "SUBMITTED";
+            SubmitButtonSubtitle.Text = "SUCCESSFULLY";
+        }
+        else
+        {
+            SubmitButtonTitle.Text = "SUBMIT";
+            SubmitButtonSubtitle.Text = ChallengeCombo.SelectedItem is BridgeChallenge selected && selected.IsTimeResult ? "TIME" : "SCORE";
+        }
+
+        UpdateSubmitButtonGlow();
+    }
+
+    private void SubmitButton_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        _submitButtonHovered = true;
+        UpdateSubmitButtonGlow();
+    }
+
+    private void SubmitButton_PointerExited(object? sender, PointerEventArgs e)
+    {
+        _submitButtonHovered = false;
+        UpdateSubmitButtonGlow();
+    }
+
+    private void SubmitButton_GotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        _submitButtonFocused = true;
+        UpdateSubmitButtonGlow();
+    }
+
+    private void SubmitButton_LostFocus(object? sender, FocusChangedEventArgs e)
+    {
+        _submitButtonFocused = false;
+        UpdateSubmitButtonGlow();
+    }
+
+    private void UpdateSubmitButtonGlow()
+    {
+        // Hover/focus is a visual affordance, not an indication that the form is valid.
+        // Keep it active even when the player has not entered a result yet.
+        var shouldGlow = !_submitting && !_submissionSucceeded &&
+                         (_submitButtonHovered || _submitButtonFocused);
+        if (shouldGlow)
+            SubmitGlowRing.Classes.Add("active");
+        else
+            SubmitGlowRing.Classes.Remove("active");
+    }
+
+    private async void Submit_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_submitting || _submissionSucceeded) return;
+        if (_loadingChallenges)
+        {
+            SetStatus("Live Challenges are still loading. Please wait.", warning: true);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_deviceToken))
+        {
+            SetStatus("Pair this PC with an Arcade League account before submitting.", warning: true);
+            return;
+        }
+        if (ChallengeCombo.SelectedItem is not BridgeChallenge challenge)
+        {
+            SetStatus("Select a live Challenge before submitting.", warning: true);
+            return;
+        }
+        if (!TryGetValidatedResult(out var resultText, out var validationMessage))
+        {
+            SetStatus(validationMessage, warning: true);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_deviceToken) ||
+            (string.IsNullOrWhiteSpace(_pendingProofPath) && string.IsNullOrWhiteSpace(_screenshotPath)))
+        {
+            SetStatus("The machine connection or screenshot is missing. Please reconnect and capture again.", warning: true);
+            return;
+        }
+        if (_submissionUncertain)
+        {
+            if (_pendingChallengeKey != challenge.SelectionKey || _pendingResultValue != resultText ||
+                string.IsNullOrWhiteSpace(_pendingProofPath) || !_pendingIdempotencyKey.HasValue)
+            {
+                SetStatus("The previous submission could not be confirmed. Retry the exact same result before changing anything.", warning: true);
+                return;
+            }
+        }
+        else if (_pendingProofPath is null)
+        {
+            _pendingIdempotencyKey = Guid.NewGuid();
+            _pendingChallengeKey = challenge.SelectionKey;
+            _pendingResultValue = resultText;
+        }
+
+        _submitting = true;
+        UpdateSubmitState();
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_pendingProofPath))
+            {
+                var screenshotToUpload = _screenshotPath;
+                if (string.IsNullOrWhiteSpace(screenshotToUpload) || !File.Exists(screenshotToUpload))
+                    throw new FileNotFoundException("The screenshot is no longer available. Please retake it before submitting.", screenshotToUpload);
+                SetStatus("Uploading screenshot evidence securely…");
+                var upload = await _api.UploadProofAsync(_deviceToken, challenge.ChallengeType, screenshotToUpload);
+                _pendingProofPath = upload.ProofPath;
+                try
+                {
+                    _settings.SavePendingSubmission(challenge, resultText, _pendingProofPath, _pendingIdempotencyKey!.Value, screenshotToUpload);
+                }
+                catch
+                {
+                    await TryRemovePendingProofAsync();
+                    throw new IOException("The uploaded screenshot could not be recorded as a safe retry on this PC. No score was submitted.");
+                }
+            }
+
+            SetStatus("Submitting your result to the selected Arcade League Challenge…");
+            var submitted = await _api.SubmitScoreAsync(_deviceToken, challenge, resultText, _pendingProofPath!, _pendingIdempotencyKey!.Value);
+            _submissionSucceeded = true;
+            _submissionUncertain = false;
+            _pendingProofPath = null;
+            _pendingIdempotencyKey = null;
+            _pendingChallengeKey = null;
+            _pendingResultValue = null;
+            _restoredPendingChallenge = null;
+            _settings.ClearPendingSubmission();
+            var confirmation = string.IsNullOrWhiteSpace(submitted.Message) ? "Your result has been submitted successfully." : submitted.Message;
+            try { _settings.Save(); }
+            catch (Exception saveError) { confirmation += $" The result is published; a local retry marker could not be cleared ({saveError.Message})."; }
+            ResultInput.IsEnabled = false;
+            ChallengeCombo.IsEnabled = false;
+            RefreshButton.IsEnabled = false;
+            RetakeButton.IsEnabled = false;
+            SetStatus(confirmation, success: true);
+            UpdateSubmitState();
+        }
+        catch (Exception ex)
+        {
+            if (_pendingProofPath is not null && IsDefiniteRejection(ex))
+            {
+                await TryRemovePendingProofAsync();
+                _pendingIdempotencyKey = null;
+                _pendingChallengeKey = null;
+                _pendingResultValue = null;
+                _restoredPendingChallenge = null;
+                _settings.ClearPendingSubmission();
+                try { _settings.Save(); } catch { }
+                _submissionUncertain = false;
+                SetStatus($"Submission was rejected: {ex.Message}", warning: true);
+            }
+            else if (_pendingProofPath is not null)
+            {
+                _submissionUncertain = true;
+                SetStatus($"Arcade League did not confirm the result. Do not change the Challenge or value. Press RETRY SAME RESULT to safely check again. Details: {ex.Message}", warning: true);
+            }
+            else
+            {
+                _pendingIdempotencyKey = null;
+                _pendingChallengeKey = null;
+                _pendingResultValue = null;
+                SetStatus($"Submission could not be started: {ex.Message}", warning: true);
+            }
+        }
+        finally
+        {
+            _submitting = false;
+            UpdateSubmitState();
+        }
+    }
+
+    private static bool IsDefiniteRejection(Exception ex)
+    {
+        if (ex is HttpRequestException http && http.StatusCode.HasValue)
+        {
+            var code = (int)http.StatusCode.Value;
+            return code is 400 or 401 or 403 or 409 or 413 or 415 or 422;
+        }
+        return ex is InvalidDataException or FileNotFoundException;
+    }
+
+    private async Task TryRemovePendingProofAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_pendingProofPath) || string.IsNullOrWhiteSpace(_deviceToken)) return;
+        try { await _api.RemoveUnusedProofAsync(_deviceToken, _pendingProofPath); } catch { }
+        _pendingProofPath = null;
+        _settings.ClearPendingSubmission();
+        try { _settings.Save(); } catch { }
+    }
+
+    private async void Retake_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_retaking || _submitting || _submissionUncertain || _submissionSucceeded) return;
+        _retaking = true;
+        RetakeButton.IsEnabled = false;
+        SetStatus("Hiding the popup and recapturing the game screen…");
+        Hide();
+        await Task.Delay(250);
+        try
+        {
+            var capture = await ScreenshotCapture.CaptureActiveMonitorAsync();
+            _screenshotPath = capture.Path;
+            _activeCaptureWarning = capture.Warning;
+            LoadPreview(capture.Path);
+            if (capture.Warning is not null)
+                SetStatus(capture.Warning, warning: true);
+            else
+                SetStatus("New screenshot saved locally. Previous captures are kept. No data has been sent.", success: true);
+        }
+        catch (Exception ex) { SetStatus($"Retake failed: {ex.Message}", warning: true); }
+        finally
+        {
+            _retaking = false;
+            Show();
+            Activate();
+            UpdateSubmitState();
+        }
+    }
+
+    private void LoadPreview(string path)
+    {
+        _previewBitmap?.Dispose();
+        using var decoded = SKBitmap.Decode(path) ?? throw new InvalidDataException("The recaptured screenshot could not be opened.");
+        using var png = decoded.Encode(SKEncodedImageFormat.Png, 100) ?? throw new InvalidDataException("The screenshot preview could not be prepared.");
+        using var stream = new MemoryStream(png.ToArray());
+        _previewBitmap = new Bitmap(stream);
+        ScreenshotPreview.Source = _previewBitmap;
+    }
+
+    private void SetConnectionDisplay(string status, string machine, bool connected)
+    {
+        ConnectionText.Text = status;
+        MachineNameText.Text = machine;
+        var color = Brush.Parse(connected ? "#12F33C" : "#FFB45C");
+        ConnectionText.Foreground = color;
+        MachineNameText.Foreground = Brush.Parse("#F1F7FF");
+        ConnectionIndicator.Fill = color;
+    }
+
+    private void Refresh_Click(object? sender, RoutedEventArgs e) => _ = RefreshChallengesAsync(preserveSelection: true);
+    private void UpdateQuitKeyHint()
+    {
+        var configuredKey = _settings.CabinetBackKey?.Trim();
+        if (string.IsNullOrWhiteSpace(configuredKey)) configuredKey = "Escape";
+        QuitKeyText.Text = configuredKey.ToUpperInvariant() switch
+        {
+            "ESCAPE" => "ESC",
+            "RETURN" => "ENTER",
+            "PAGEUP" => "PAGE UP",
+            "PAGEDOWN" => "PAGE DOWN",
+            "BACK" => "BACKSPACE",
+            _ => configuredKey.ToUpperInvariant()
+        };
+    }
+
+    private void SetStatus(string message, bool warning = false, bool success = false)
+    {
+        StatusText.Text = message;
+        StatusText.Foreground = Brush.Parse(success ? "#91F1B2" : warning ? "#FFCE70" : "#91A7C5");
+    }
+
+    private void SubmissionWindow_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_submitting) return;
+        var key = e.Key.ToString();
+
+        if (string.Equals(key, _settings.CabinetBackKey, StringComparison.OrdinalIgnoreCase))
+        {
+            if (ChallengeCombo.IsDropDownOpen)
+            {
+                ChallengeCombo.IsDropDownOpen = false;
+                ChallengeCombo.Focus();
+            }
+            else
+            {
+                // The assigned cabinet Back key closes only the submission popup.
+                // Bridge remains alive in the tray and can be reopened with the global shortcut.
+                Close();
+            }
+            e.Handled = true;
+            return;
+        }
+        if (string.Equals(key, _settings.CabinetRetakeKey, StringComparison.OrdinalIgnoreCase))
+        {
+            Retake_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+        }
+        if (string.Equals(key, _settings.CabinetRefreshKey, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = RefreshChallengesAsync(true); e.Handled = true; return;
+        }
+        if (string.Equals(key, _settings.CabinetPreviousKey, StringComparison.OrdinalIgnoreCase))
+        {
+            NavigateChallenge(-1); e.Handled = true; return;
+        }
+        if (string.Equals(key, _settings.CabinetNextKey, StringComparison.OrdinalIgnoreCase))
+        {
+            NavigateChallenge(1); e.Handled = true; return;
+        }
+        if (string.Equals(key, _settings.CabinetConfirmKey, StringComparison.OrdinalIgnoreCase))
+        {
+            if (ChallengeCombo.IsFocused || ChallengeCombo.IsDropDownOpen)
+            {
+                ChallengeCombo.IsDropDownOpen = false;
+                if (ChallengeCombo.SelectedItem is BridgeChallenge)
+                {
+                    ResultInput.Focus();
+                    ResultInput.CaretIndex = (ResultInput.Text ?? string.Empty).Length;
+                    var resultLabel = (ChallengeCombo.SelectedItem as BridgeChallenge)!.IsTimeResult ? "time" : "score";
+                    SetStatus($"Enter the {resultLabel}. Press {_settings.CabinetConfirmKey} again to submit.");
+                }
+            }
+            else if (ResultInput.IsFocused)
+            {
+                Submit_Click(this, new RoutedEventArgs());
+            }
+            else if (SubmitButton.IsFocused && SubmitButton.IsEnabled)
+            {
+                Submit_Click(this, new RoutedEventArgs());
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void NavigateChallenge(int direction)
+    {
+        if (_challenges.Count == 0) { _ = RefreshChallengesAsync(true); return; }
+        var index = Math.Max(ChallengeCombo.SelectedIndex, 0);
+        index = (index + direction + _challenges.Count) % _challenges.Count;
+        ChallengeCombo.SelectedIndex = index;
+        ChallengeCombo.Focus();
+    }
+
+    private static string DisplayCabinetKey(string key) => key switch
+    {
+        "Up" => "UP", "Down" => "DOWN", "Enter" => "START", "Escape" => "BACK", _ => key.ToUpperInvariant()
+    };
+}

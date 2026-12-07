@@ -1,0 +1,86 @@
+<UserControl x:Class="ArcadeLeagueBridge.Views.ControlsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent" Focusable="True" KeyDown="ControlsView_KeyDown">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20,8,20,8">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,15">
+      <StackPanel Spacing="3">
+        <TextBlock Text="KEYS &amp; CABINET CONTROLS" FontSize="30" FontWeight="Black"
+                   Foreground="#19DDF4" />
+        <TextBlock Text="Map the physical buttons on your USB arcade encoder. Use the keyboard only to enter the score or time."
+                   Foreground="#AFC4E2" FontSize="13" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="arcade" Content="←  DASHBOARD" Width="174" Height="46" Click="Back_Click" />
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="13">
+        <Border Classes="neon-card" BorderBrush="#19DDF4">
+          <StackPanel Spacing="10">
+            <StackPanel Spacing="3">
+              <TextBlock Text="CABINET BUTTON MAPPING" Classes="section-title" />
+              <TextBlock Text="Select Assign, then press the physical cabinet button you want to use. The USB encoder must appear to Windows as a keyboard key."
+                         Foreground="#AFC4E2" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,220" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="9">
+              <TextBlock Text="UP  ·  PREVIOUS CHALLENGE" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="PreviousButton" Grid.Column="1" Classes="arcade" Content="ASSIGN: UP" Click="Previous_Click" />
+
+              <TextBlock Grid.Row="1" Text="DOWN  ·  NEXT CHALLENGE" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="NextButton" Grid.Row="1" Grid.Column="1" Classes="arcade" Content="ASSIGN: DOWN" Click="Next_Click" />
+
+              <TextBlock Grid.Row="2" Text="START  ·  CONFIRM / SUBMIT" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="ConfirmButton" Grid.Row="2" Grid.Column="1" Classes="arcade primary" Content="ASSIGN: ENTER" Click="Confirm_Click" />
+
+              <TextBlock Grid.Row="3" Text="CLOSE POPUP  ·  RETURN TO GAME" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="BackButton" Grid.Row="3" Grid.Column="1" Classes="arcade" Content="ASSIGN: ESCAPE" Click="BackKey_Click" />
+
+              <TextBlock Grid.Row="4" Text="RETAKE SCREENSHOT" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="RetakeButton" Grid.Row="4" Grid.Column="1" Classes="arcade secondary" Content="ASSIGN: R" Click="Retake_Click" />
+
+              <TextBlock Grid.Row="5" Text="REFRESH CHALLENGES" Classes="eyebrow" VerticalAlignment="Center" />
+              <Button x:Name="RefreshButton" Grid.Row="5" Grid.Column="1" Classes="arcade secondary" Content="ASSIGN: F5" Click="Refresh_Click" />
+            </Grid>
+            <Border Background="#0D1B2C" CornerRadius="9" Padding="11,8">
+              <TextBlock x:Name="CaptureHint" Text="No key is being captured."
+                         Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="neon-card" BorderBrush="#B85CFF">
+          <StackPanel Spacing="9">
+            <TextBlock Text="PLAYER INPUT" Classes="section-title" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <Border Background="#0C1D31" BorderBrush="#1C799D" BorderThickness="1" CornerRadius="11" Padding="14">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="CABINET BUTTONS" Foreground="#19DDF4" FontWeight="Black" FontSize="13" />
+                  <TextBlock Text="Navigate the Challenge list, confirm the selection, retake the screenshot, refresh, submit and return to the game."
+                             Foreground="#C6D5EC" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Background="#1A1430" BorderBrush="#9A4BD4" BorderThickness="1" CornerRadius="11" Padding="14">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="KEYBOARD" Foreground="#E36BFF" FontWeight="Black" FontSize="13" />
+                  <TextBlock Text="Enter the actual score (for example 123,456) or completion time (up to two decimal places). The score field automatically adds thousands separators."
+                             Foreground="#C6D5EC" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <TextBlock Text="This Avalonia preview supports USB arcade encoders that report button presses as keyboard keys. Native XInput / DirectInput gamepad-only mapping is a separate follow-up."
+                       Foreground="#91A7C5" FontSize="11" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+      <TextBlock x:Name="SaveStatus" Text="Assign the buttons used by your arcade cabinet."
+                 Foreground="#91A7C5" FontSize="12" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+        <Button Classes="arcade" Content="CANCEL" Width="120" Click="Back_Click" />
+        <Button Classes="arcade primary" Content="SAVE CONTROLS" Width="180" Click="Save_Click" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="ArcadeBackground" Color="#070B16" />
+  <SolidColorBrush x:Key="ArcadePanel" Color="#101A2D" />
+  <SolidColorBrush x:Key="ArcadePanelRaised" Color="#1B2940" />
+  <SolidColorBrush x:Key="ArcadeText" Color="#F3F6FF" />
+  <SolidColorBrush x:Key="ArcadeMuted" Color="#AAB8D0" />
+  <SolidColorBrush x:Key="ArcadeCyan" Color="#19DDF4" />
+  <SolidColorBrush x:Key="ArcadePurple" Color="#BB62FF" />
+  <SolidColorBrush x:Key="ArcadeGreen" Color="#35F078" />
+  <LinearGradientBrush x:Key="ArcadePanelGradient" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#14233B" Offset="0" />
+    <GradientStop Color="#0A1424" Offset="0.55" />
+    <GradientStop Color="#17112C" Offset="1" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="SubmitButtonGradient" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#FF6675" Offset="0" />
+    <GradientStop Color="#F01832" Offset="0.42" />
+    <GradientStop Color="#A90020" Offset="1" />
+  </LinearGradientBrush>
+
+</ResourceDictionary>

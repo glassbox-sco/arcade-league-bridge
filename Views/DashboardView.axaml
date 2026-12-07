@@ -1,0 +1,80 @@
+<UserControl x:Class="ArcadeLeagueBridge.Views.DashboardView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="18,4,18,4">
+    <StackPanel Grid.Row="0" HorizontalAlignment="Center" Spacing="1" Margin="0,0,0,13">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+        <TextBlock Text="👾" FontSize="29" Foreground="#D35BFF" VerticalAlignment="Center" />
+        <StackPanel Spacing="-8" HorizontalAlignment="Center">
+          <TextBlock Text="ARCADE LEAGUE" FontSize="39" FontWeight="Black" Foreground="#28DFF6"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="BRIDGE" FontSize="28" FontWeight="Black" Foreground="#F05CDA"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="👾" FontSize="29" Foreground="#D35BFF" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="Your arcade PC companion for capturing and submitting Challenge results."
+                 FontSize="15" Foreground="#D0DDF0" HorizontalAlignment="Center" />
+    </StackPanel>
+
+    <Border Grid.Row="1" Classes="neon-card" BorderBrush="#167DAD" Margin="0,0,0,15" Padding="18,13">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,*" ColumnSpacing="15">
+        <Border Width="54" Height="54" CornerRadius="27" Background="#102B36" BorderBrush="#19DDF4" BorderThickness="1.5">
+          <TextBlock Text="▣" FontSize="27" Foreground="#19DDF4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+          <TextBlock Text="MACHINE CONNECTION" Classes="eyebrow" />
+          <TextBlock x:Name="ConnectionStatus" Text="CHECKING CONNECTION" FontSize="20"
+                     FontWeight="Black" Foreground="#F4F7FF" />
+          <TextBlock x:Name="ConnectionSubtext" Text="Pair this PC with your Arcade League player account."
+                     FontSize="11" Foreground="#91A7C5" TextWrapping="Wrap" />
+        </StackPanel>
+        <Border Grid.Column="2" Width="1" Background="#31506F" Margin="2,5" />
+        <Border Grid.Column="3" Width="48" Height="48" CornerRadius="24" Background="#0D2035" BorderBrush="#19DDF4" BorderThickness="1.2">
+          <TextBlock Text="♙" FontSize="25" Foreground="#19DDF4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="3">
+          <TextBlock Text="ARCADE LEAGUE USER" Classes="eyebrow" />
+          <TextBlock x:Name="PlayerDisplayNameText" Text="NOT PAIRED" FontSize="18"
+                     FontWeight="Black" Foreground="#19DDF4" />
+          <TextBlock x:Name="ShortcutStatus" Text="GLOBAL SHORTCUT: F10" FontSize="11" Foreground="#91A7C5" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,0,0,9">
+      <Button Classes="arcade" Content="⛓   CONNECT TO ARCADE LEAGUE" Height="58" Click="Connect_Click" />
+      <Button Grid.Column="1" Classes="arcade secondary" Content="⚙   SETTINGS" Height="58" Click="Settings_Click" />
+      <Button Grid.Column="2" Classes="arcade" Content="⌨   KEYS &amp; CONTROLS" Height="58" Click="Controls_Click" />
+    </Grid>
+
+    <Grid Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9">
+        <TextBlock Text="READY WHEN YOU ARE" FontSize="12" FontWeight="Bold" Foreground="#8197B9"
+                   HorizontalAlignment="Center" />
+        <Button Classes="submit-big" Width="248" Height="248"
+                Click="Submit_Click" HorizontalAlignment="Center">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="📷" FontSize="47" HorizontalAlignment="Center" />
+            <TextBlock Text="SUBMIT" FontSize="27" FontWeight="Black" HorizontalAlignment="Center" />
+            <TextBlock Text="SCORE" FontSize="27" FontWeight="Black" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Text="Capture the game screen, choose the live Challenge and submit your result."
+                   FontSize="12" Foreground="#9BAEC9" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,9,0,0">
+      <TextBlock Text="CABINET SHORTCUT OPENS THE SUBMISSION WINDOW FROM YOUR GAME"
+                 Foreground="#7F94B3" FontSize="10" VerticalAlignment="Center" />
+      <Border Grid.Column="1" Background="#0E2D23" BorderBrush="#2B9B65" BorderThickness="1" CornerRadius="12" Padding="13,6">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <Ellipse Width="8" Height="8" Fill="#35F078" VerticalAlignment="Center" />
+          <TextBlock Text="ARCADE LEAGUE ONLINE" Foreground="#91F1B2" FontSize="10" FontWeight="Bold" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -1,0 +1,62 @@
+<Window x:Class="ArcadeLeagueBridge.PairingWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Connect Arcade League Bridge"
+        Width="690" Height="570" MinWidth="620" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        WindowDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent" CanResize="False" ShowInTaskbar="True">
+  <Grid Background="Transparent">
+    <Border x:Name="NeonFrame" Margin="8" BorderThickness="3" CornerRadius="22"
+            Background="#080D19" ClipToBounds="True">
+      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="28,24,28,24">
+        <StackPanel Grid.Row="0" Spacing="3" HorizontalAlignment="Center">
+          <TextBlock Text="ARCADE LEAGUE" FontSize="30" FontWeight="Black" Foreground="#19DDF4"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="BRIDGE" FontSize="24" FontWeight="ExtraBold" Foreground="#E36BFF"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="CONNECT THIS ARCADE PC TO YOUR PLAYER ACCOUNT" FontSize="11"
+                     Foreground="#AAB8D0" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="1" Margin="0,18,0,12"
+                   Text="On your phone or another browser, sign in to Arcade League Account Settings and enter the one-time code below."
+                   FontSize="14" Foreground="#C6D5EC" TextWrapping="Wrap" TextAlignment="Center" />
+
+        <Border Grid.Row="2" Classes="neon-card" BorderBrush="#19DDF4" Padding="18" Margin="0,0,0,16">
+          <StackPanel Spacing="8" HorizontalAlignment="Center">
+            <TextBlock Text="YOUR ONE-TIME PAIRING CODE" FontSize="12" FontWeight="Bold"
+                       Foreground="#9FB4D2" HorizontalAlignment="Center" />
+            <TextBlock x:Name="PairingCodeText" Text="--------" FontSize="40" FontWeight="Black"
+                       FontFamily="Consolas" Foreground="#19DDF4"
+                       HorizontalAlignment="Center" />
+            <TextBlock x:Name="ExpiryText" Text="Preparing secure pairing…" FontSize="12"
+                       Foreground="#9FB4D2" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="3" Spacing="10">
+          <Border Background="#111B2C" CornerRadius="12" Padding="15">
+            <StackPanel Spacing="5">
+              <TextBlock Text="PAIRING STATUS" Classes="eyebrow" />
+              <TextBlock x:Name="StatusText" Text="Contacting Arcade League…" FontSize="14"
+                         Foreground="#C6D5EC" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="1. Open arcadeleague.uk/settings.html.&#10;2. Sign in to the player account that should own this machine.&#10;3. Enter the eight-character code and choose Connect machine.&#10;4. Keep this window open until Bridge confirms the connection."
+                     FontSize="12" Foreground="#91A7C5" TextWrapping="Wrap" LineHeight="20" />
+        </StackPanel>
+
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" Margin="0,16,0,0">
+          <TextBlock Text="Pairing codes expire after 10 minutes." FontSize="11" Foreground="#7188A8"
+                     VerticalAlignment="Center" />
+          <Button Grid.Column="1" x:Name="OpenSettingsButton" Classes="arcade" Content="OPEN ACCOUNT SETTINGS"
+                  Height="44" Click="OpenSettings_Click" />
+          <Button Grid.Column="2" x:Name="RetryButton" Classes="arcade secondary" Content="RETRY"
+                  Width="100" Height="44" IsEnabled="False" Click="Retry_Click" />
+          <Button Grid.Column="3" Classes="arcade" Content="CLOSE" Width="92" Height="44" Click="Close_Click" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,188 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="TextBlock.eyebrow">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="#9CB3D2" />
+  </Style>
+
+  <Style Selector="TextBlock.section-title">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="ExtraBold" />
+    <Setter Property="Foreground" Value="#19DDF4" />
+  </Style>
+
+  <Style Selector="Border.neon-card">
+    <Setter Property="Background" Value="{StaticResource ArcadePanelGradient}" />
+    <Setter Property="BorderBrush" Value="#28415F" />
+    <Setter Property="BorderThickness" Value="1.4" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="18" />
+    <Setter Property="BoxShadow" Value="0 0 18 0 #3219DDF4" />
+  </Style>
+
+  <Style Selector="Button.arcade">
+    <Setter Property="Background" Value="#17253B" />
+    <Setter Property="Foreground" Value="#F3F6FF" />
+    <Setter Property="BorderBrush" Value="#19DDF4" />
+    <Setter Property="BorderThickness" Value="1.6" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="18,13" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.arcade:pointerover">
+    <Setter Property="Background" Value="#203C57" />
+    <Setter Property="BorderBrush" Value="#7AF2FF" />
+  </Style>
+  <Style Selector="Button.arcade:focus">
+    <Setter Property="BorderBrush" Value="#FFFFFF" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="Background" Value="#16445A" />
+  </Style>
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="#211D3B" />
+    <Setter Property="BorderBrush" Value="#B85CFF" />
+  </Style>
+  <Style Selector="Button.secondary:pointerover">
+    <Setter Property="Background" Value="#352653" />
+    <Setter Property="BorderBrush" Value="#D9A3FF" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="#087D92" />
+    <Setter Property="BorderBrush" Value="#27E8FF" />
+  </Style>
+  <Style Selector="Button.primary:pointerover">
+    <Setter Property="Background" Value="#0B9DB7" />
+  </Style>
+
+  <Style Selector="Button.submit-big">
+    <Setter Property="Background" Value="{StaticResource SubmitButtonGradient}" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#FF8795" />
+    <Setter Property="BorderThickness" Value="6" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="FontSize" Value="25" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="Padding" Value="20" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.submit-big:pointerover">
+    <Setter Property="Background" Value="#FF203F" />
+    <Setter Property="BorderBrush" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Button.submit-big:pressed">
+    <Setter Property="Background" Value="#A90020" />
+    <Setter Property="BorderThickness" Value="3" />
+  </Style>
+  <Style Selector="Button.submit-big:focus">
+    <Setter Property="BorderBrush" Value="#FFFFFF" />
+    <Setter Property="BorderThickness" Value="8" />
+  </Style>
+
+  <!-- The red submit button gains a vivid neon halo on hover or keyboard focus. -->
+  <Style Selector="Border.submit-glow">
+    <Setter Property="BorderBrush" Value="#FFFF7188" />
+    <Setter Property="BorderThickness" Value="7" />
+    <Setter Property="BoxShadow" Value="0 0 26 0 #DFFF164B" />
+  </Style>
+  <Style Selector="Border.submit-glow.active">
+    <Setter Property="BorderBrush" Value="#FFFFFFFF" />
+    <Setter Property="BorderThickness" Value="10" />
+    <Setter Property="BoxShadow" Value="0 0 46 10 #FFFF315D, 0 0 86 22 #EFFF164F, 0 0 126 34 #80FF315D" />
+  </Style>
+
+  <Style Selector="Button.submit-round">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.submit-round:pointerover">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.submit-round:pressed">
+    <Setter Property="Opacity" Value="0.94" />
+  </Style>
+  <Style Selector="Button.submit-round:disabled">
+    <!-- Do not wash out the red artwork; pending/complete states are communicated by text. -->
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="Button.titlebar">
+    <Setter Property="Background" Value="#10182A" />
+    <Setter Property="Foreground" Value="#C8D8F1" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.titlebar:pointerover">
+    <Setter Property="Background" Value="#263955" />
+  </Style>
+  <Style Selector="Button.titlebar.close:pointerover">
+    <Setter Property="Background" Value="#B91F39" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
+
+  <Style Selector="TextBox.arcade">
+    <Setter Property="Background" Value="#080D18" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#3E5575" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="CaretBrush" Value="#19DDF4" />
+  </Style>
+  <Style Selector="TextBox.arcade:focus">
+    <Setter Property="BorderBrush" Value="#19DDF4" />
+    <Setter Property="BorderThickness" Value="2.5" />
+  </Style>
+  <Style Selector="ComboBox.arcade">
+    <Setter Property="Background" Value="#17253B" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#19DDF4" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,9" />
+    <Setter Property="FontSize" Value="15" />
+  </Style>
+
+  <!-- Score entry remains dark in Fluent2 normal, hover, focus and disabled visual states. -->
+  <Style Selector="TextBox.score-entry">
+    <Setter Property="Background" Value="#07172F" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="CaretBrush" Value="#FFFFFF" />
+    <Setter Property="PlaceholderForeground" Value="#7F9ABD" />
+    <Setter Property="BorderBrush" Value="#19DDF4" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="SelectionBrush" Value="#8055DFFF" />
+    <Setter Property="SelectionForegroundBrush" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="TextBox.score-entry:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="#07172F" />
+    <Setter Property="BorderBrush" Value="#55EEFF" />
+  </Style>
+  <Style Selector="TextBox.score-entry:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="#07172F" />
+    <Setter Property="BorderBrush" Value="#FFFFFF" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="TextBox.score-entry:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="#07172F" />
+    <Setter Property="BorderBrush" Value="#31516B" />
+  </Style>
+
+  <Style Selector="CheckBox.arcade">
+    <Setter Property="Foreground" Value="#EAF2FF" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Margin" Value="0,8,0,8" />
+  </Style>
+</Styles>
