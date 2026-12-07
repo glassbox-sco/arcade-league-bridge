@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Renders the submission popup off-screen with sample data and saves PNG previews.
-       Run: dotnet run --project tools/UiPreview -- <output-folder>  (Windows) -->
+       Run on Windows: dotnet run, passing the project path and an output folder. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
