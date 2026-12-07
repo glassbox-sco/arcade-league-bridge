@@ -1,6 +1,15 @@
 #define MyAppName "Arcade League Bridge"
-#define MyAppVersion "0.6.0.13"
-#define MyAppDisplayVersion "0.6.0 Preview 13"
+; Version values are passed in by BuildInstaller.ps1 from ArcadeLeagueBridge.csproj.
+; The defaults below are only used if this script is compiled directly.
+#ifndef MyAppVersion
+  #define MyAppVersion "0.6.0.0"
+#endif
+#ifndef MyAppDisplayVersion
+  #define MyAppDisplayVersion "0.6.0"
+#endif
+#ifndef MyOutputBaseFilename
+  #define MyOutputBaseFilename "ArcadeLeagueBridge-0.6.0-win-x64-setup"
+#endif
 #define MyAppPublisher "Arcade League"
 #define ProjectRoot AddBackslash(SourcePath) + ".."
 #define ProjectRootPath AddBackslash(ProjectRoot)
@@ -27,9 +36,9 @@ SetupIconFile={#AssetsDir}\ArcadeLeagueBridge.ico
 UninstallDisplayIcon={app}\ArcadeLeagueBridge.exe
 UninstallDisplayName={#MyAppName}
 OutputDir={#ProjectRootPath}artifacts\installer
-OutputBaseFilename=ArcadeLeagueBridge-0.6.0-preview13-win-x64-setup
-VersionInfoVersion=0.6.0.13
-VersionInfoProductVersion=0.6.0.13
+OutputBaseFilename={#MyOutputBaseFilename}
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductVersion={#MyAppVersion}
 VersionInfoProductTextVersion={#MyAppDisplayVersion}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoCompany={#MyAppPublisher}

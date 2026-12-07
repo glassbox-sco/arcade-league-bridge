@@ -34,3 +34,19 @@ The per-user Windows x64 installer build kit is included in `Installer/`. See `I
 ## Licence
 
 Released under the [MIT Licence](LICENSE).
+
+## Automatic builds
+
+Every push to `main` is built on GitHub (see the **Actions** tab). Each successful run has a downloadable
+**ArcadeLeagueBridge-win-x64-installer** file at the bottom of its page.
+
+To publish a release players can download, change `<Version>` in `ArcadeLeagueBridge.csproj` (the only place the
+version lives), commit, then push a matching tag, for example:
+
+```
+git tag v0.6.0-preview14
+git push origin v0.6.0-preview14
+```
+
+The installer is then attached to a new entry on the repository's **Releases** page. Tags containing
+`preview`, `beta` or `rc` are marked as pre-releases.

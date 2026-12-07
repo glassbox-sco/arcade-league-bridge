@@ -9,8 +9,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>ArcadeLeagueBridge</AssemblyName>
     <RootNamespace>ArcadeLeagueBridge</RootNamespace>
-    <Version>0.6.0-preview13</Version>
-    <AssemblyInformationalVersion>0.6.0-preview13</AssemblyInformationalVersion>
+    <!-- The single source of the app version. The installer build reads it from here. -->
+    <Version>0.6.0-preview14</Version>
+    <AssemblyInformationalVersion>$(Version)</AssemblyInformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>

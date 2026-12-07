@@ -19,6 +19,28 @@ if (-not (Test-Path -LiteralPath $OriginalInnoScript)) {
     throw "Inno Setup script not found: $OriginalInnoScript"
 }
 
+# Read the version from the project file so it only has to be changed in one place.
+[xml]$ProjectXml = Get-Content -LiteralPath $OriginalProjectFile -Raw
+$ProjectVersion = @($ProjectXml.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
+$VersionMatch = [regex]::Match([string]$ProjectVersion, '^(?<base>\d+\.\d+\.\d+)(?:-preview(?<preview>\d+))?$')
+if (-not $VersionMatch.Success) {
+    throw "Could not read a version like 0.6.0 or 0.6.0-preview14 from <Version> in $OriginalProjectFile (found '$ProjectVersion')."
+}
+$VersionBase = $VersionMatch.Groups['base'].Value
+if ($VersionMatch.Groups['preview'].Success) {
+    $PreviewNumber = [int]$VersionMatch.Groups['preview'].Value
+    # Windows file versions have four numbers. Previews use the preview number;
+    # the final release uses 1000 so it always counts as newer than any preview.
+    $NumericVersion = "$VersionBase.$PreviewNumber"
+    $DisplayVersion = "$VersionBase Preview $PreviewNumber"
+}
+else {
+    $NumericVersion = "$VersionBase.1000"
+    $DisplayVersion = $VersionBase
+}
+$InstallerBaseName = "ArcadeLeagueBridge-$ProjectVersion-$RuntimeIdentifier-setup"
+Write-Host "Building Arcade League Bridge $DisplayVersion ($ProjectVersion)" -ForegroundColor Cyan
+
 $DotNet = Get-Command 'dotnet' -ErrorAction SilentlyContinue
 if ($null -eq $DotNet) {
     throw 'The .NET 10 SDK is required. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 and run this script again.'
@@ -228,7 +250,7 @@ try {
     Write-Host 'Compiling the Windows installer...' -ForegroundColor Cyan
     Push-Location $StageInstallerDirectory
     try {
-        & $InnoCompiler $StageInnoScript
+        & $InnoCompiler "/DMyAppVersion=$NumericVersion" "/DMyAppDisplayVersion=$DisplayVersion" "/DMyOutputBaseFilename=$InstallerBaseName" $StageInnoScript
         if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compilation failed with exit code $LASTEXITCODE. Build copy retained at: $StageRoot"
         }
@@ -237,13 +259,13 @@ try {
         Pop-Location
     }
 
-    $StageInstallerExe = Join-Path $StageInstallerOutputDirectory 'ArcadeLeagueBridge-0.6.0-preview13-win-x64-setup.exe'
+    $StageInstallerExe = Join-Path $StageInstallerOutputDirectory "$InstallerBaseName.exe"
     if (-not (Test-Path -LiteralPath $StageInstallerExe)) {
         throw "Inno Setup reported success but the installer was not found: $StageInstallerExe"
     }
 
     New-Item -ItemType Directory -Path $OriginalInstallerOutputDirectory -Force | Out-Null
-    $FinalInstallerExe = Join-Path $OriginalInstallerOutputDirectory 'ArcadeLeagueBridge-0.6.0-preview13-win-x64-setup.exe'
+    $FinalInstallerExe = Join-Path $OriginalInstallerOutputDirectory "$InstallerBaseName.exe"
     Copy-Item -LiteralPath $StageInstallerExe -Destination $FinalInstallerExe -Force
 
     Write-Host ''
