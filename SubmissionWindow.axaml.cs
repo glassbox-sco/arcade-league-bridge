@@ -259,7 +259,7 @@ public partial class SubmissionWindow : Window
             }
             else
             {
-                SetStatus(DetectionStatusMessage());
+                SetStatus(DetectionStatusMessage(), warning: DetectedWithoutChallenge);
             }
             UpdateDetectedDisplay();
         }
@@ -949,10 +949,8 @@ public partial class SubmissionWindow : Window
         };
     }
 
-    private static string DisplayCabinetKey(string key) => key switch
-    {
-        "Up" => "UP", "Down" => "DOWN", "Enter" or "Return" => "START", "Escape" => "BACK", _ => DisplayKey(key, key)
-    };
+    // Messages use the same key names as the on-screen legend.
+    private static string DisplayCabinetKey(string key) => DisplayKey(key, key);
 
     /// <summary>Used only by tools/UiPreview to render this popup with sample data.</summary>
     internal void ShowPreview(IReadOnlyList<BridgeChallenge> challenges, string playerName)
@@ -968,7 +966,7 @@ public partial class SubmissionWindow : Window
         ChallengeList.ItemsSource = _challenges.ToList();
         ChallengeList.SelectedItem = _detection.Matches.Count > 0 ? _detection.Matches[0] : _challenges.FirstOrDefault();
         UpdateDetectedDisplay();
-        SetStatus(DetectionStatusMessage());
+        SetStatus(DetectionStatusMessage(), warning: DetectedWithoutChallenge);
         UpdateSubmitState();
         SetStep(_detection.Matches.Count == 1 ? Step.Score : Step.Challenge);
     }
@@ -1020,8 +1018,7 @@ public partial class SubmissionWindow : Window
         {
             title = game.DisplayName;
             var parts = new List<string> { game.EmulatorLabel };
-            if (game.HasRom && !string.Equals(game.RomName, title, StringComparison.OrdinalIgnoreCase)) parts.Add($"ROM {game.RomName}");
-            else if (game.HasRom) parts.Add("ROM");
+            if (game.HasRom) parts.Add($"ROM {game.RomName}");
             parts.Add($"read from {game.Source}");
             detail = string.Join("  ·  ", parts);
 
@@ -1035,6 +1032,10 @@ public partial class SubmissionWindow : Window
                 (pill, pillBackground, pillForeground, band) = ("NO LIVE CHALLENGE FOR THIS GAME", "#3A2A0B", "#FFD24B", "#FFD24B");
         }
 
+        var move = $"{DisplayKey(_settings.CabinetPreviousKey, "Up")} {DisplayKey(_settings.CabinetNextKey, "Down")}";
+        DetectedHintText.Text = _challengesLoaded && _detection.Matches.Count > 0
+            ? $"Not the right Challenge? Go back with {DisplayKey(_settings.CabinetBackKey, "Escape")} and use {move} to choose another."
+            : $"Use {move} to choose the Challenge you played.";
         DetectedTitleText.Text = title;
         DetectedDetailText.Text = detail;
         DetectedPillText.Text = pill;
@@ -1053,6 +1054,10 @@ public partial class SubmissionWindow : Window
             }
         };
     }
+
+    private bool DetectedWithoutChallenge =>
+        _detectedGame is not null && _detection.Matches.Count == 0 &&
+        (_detectedGame.HasRom || !string.IsNullOrWhiteSpace(_detectedGame.GameTitle));
 
     private string DetectionStatusMessage()
     {

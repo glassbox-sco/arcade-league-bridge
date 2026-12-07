@@ -118,6 +118,7 @@
     </Style>
     <Style Selector="ListBox.challenges ListBoxItem">
       <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Margin" Value="0,0,0,8" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Cursor" Value="Hand" />
@@ -257,6 +258,9 @@
                       <TextBlock x:Name="DetectedPillText" Text="CHECKING" Foreground="#B5C0DD" />
                     </Border>
                   </StackPanel>
+                  <TextBlock x:Name="DetectedHintText" VerticalAlignment="Bottom" FontSize="13"
+                             Foreground="#6F7CA3" TextWrapping="Wrap" MaxLines="2" Margin="0,0,0,4"
+                             Text="" />
                   <!-- Neon band along the bottom of the card, as on the website. -->
                   <Border x:Name="DetectedBand" Height="2" VerticalAlignment="Bottom" Margin="40,0,40,-14">
                     <Border.Background>
