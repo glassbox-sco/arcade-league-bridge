@@ -954,6 +954,25 @@ public partial class SubmissionWindow : Window
         "Up" => "UP", "Down" => "DOWN", "Enter" or "Return" => "START", "Escape" => "BACK", _ => DisplayKey(key, key)
     };
 
+    /// <summary>Used only by tools/UiPreview to render this popup with sample data.</summary>
+    internal void ShowPreview(IReadOnlyList<BridgeChallenge> challenges, string playerName)
+    {
+        _deviceToken = "preview";
+        SetConnectionDisplay("CONNECTED", "· ARCADE CABINET", connected: true);
+        PlayerNameText.Text = playerName;
+        AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
+        _challenges.Clear();
+        _challenges.AddRange(challenges);
+        ComputeDetection();
+        _challengesLoaded = true;
+        ChallengeList.ItemsSource = _challenges.ToList();
+        ChallengeList.SelectedItem = _detection.Matches.Count > 0 ? _detection.Matches[0] : _challenges.FirstOrDefault();
+        UpdateDetectedDisplay();
+        SetStatus(DetectionStatusMessage());
+        UpdateSubmitState();
+        SetStep(_detection.Matches.Count == 1 ? Step.Score : Step.Challenge);
+    }
+
     // ===== Game detection =====
 
     private void ComputeDetection()

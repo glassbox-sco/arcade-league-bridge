@@ -1,0 +1,51 @@
+name: UI preview
+
+# Renders the submission popup off-screen with sample data and uploads PNG previews,
+# so layout changes can be checked before installing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.axaml'
+      - '**.axaml.cs'
+      - 'Services/ChallengeMatcher.cs'
+      - 'tools/UiPreview/**'
+      - '.github/workflows/ui-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Render previews
+        shell: pwsh
+        run: dotnet run --project tools/UiPreview/UiPreview.csproj -c Release -- "$env:GITHUB_WORKSPACE/ui-preview"
+
+      - name: Print previews to the log
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem "$env:GITHUB_WORKSPACE/ui-preview/*.png" | Where-Object Name -notlike 'sample-*') {
+            Write-Host "BEGIN-PNG $($file.Name)"
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+            for ($i = 0; $i -lt $b64.Length; $i += 3000) {
+              Write-Host ("PNGDATA " + $b64.Substring($i, [Math]::Min(3000, $b64.Length - $i)))
+            }
+            Write-Host "END-PNG $($file.Name)"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-preview
+          path: ui-preview/*.png
+          retention-days: 14

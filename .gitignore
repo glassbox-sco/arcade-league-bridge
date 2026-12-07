@@ -11,3 +11,4 @@ publish/
 # Installer output
 Installer/Output/
 *.exe
+ui-preview/
