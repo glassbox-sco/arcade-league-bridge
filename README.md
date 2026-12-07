@@ -30,3 +30,7 @@ No SQL migration is required. The API patch is source-only and must be deployed 
 ## Windows installer
 
 The per-user Windows x64 installer build kit is included in `Installer/`. See `Installer/README.md`, then run `Installer/BuildInstaller.cmd` on Windows with the .NET 10 SDK and Inno Setup 6.3 or later (or Inno Setup 7) installed. The resulting Setup.exe is self-contained and does not require the .NET runtime on the target PC.
+
+## Licence
+
+Released under the [MIT Licence](LICENSE).
