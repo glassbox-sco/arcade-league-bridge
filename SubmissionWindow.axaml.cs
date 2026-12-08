@@ -65,6 +65,10 @@ public partial class SubmissionWindow : Window
         _screenshotPath = screenshotPath;
         UpdateKeyLegend();
         UpdateDetectedDisplay();
+        // Cabinet keys are read in the tunnelling phase, before the focused control sees them.
+        // Otherwise a focused button or list could swallow ENTER (a focused Retake button
+        // would "click" itself) and the arrows could move the list twice.
+        AddHandler(KeyDownEvent, SubmissionWindow_KeyDown, RoutingStrategies.Tunnel);
         ResultInput.GotFocus += (_, _) => SetStep(Step.Score, focus: false);
         ChallengeList.GotFocus += (_, _) => SetStep(Step.Challenge, focus: false);
 
@@ -880,9 +884,7 @@ public partial class SubmissionWindow : Window
         }
         else
         {
-            if (ChallengeList.SelectedItem is { } selected) ChallengeList.ScrollIntoView(selected);
-            if (ChallengeList.IsEnabled) ChallengeList.Focus();
-            else Focus();
+            FocusChallengeList();
         }
     }
 
@@ -893,7 +895,19 @@ public partial class SubmissionWindow : Window
         var index = Math.Max(ChallengeList.SelectedIndex, 0);
         index = (index + direction + _challenges.Count) % _challenges.Count;
         ChallengeList.SelectedIndex = index;
-        ChallengeList.Focus();
+        FocusChallengeList();
+    }
+
+    /// <summary>Puts keyboard focus on the selected Challenge card (not a button).</summary>
+    private void FocusChallengeList()
+    {
+        if (!ChallengeList.IsEnabled) { Focus(); return; }
+        if (ChallengeList.SelectedItem is { } selected)
+        {
+            ChallengeList.ScrollIntoView(selected);
+            if (ChallengeList.ContainerFromItem(selected) is Control container && container.Focus()) return;
+        }
+        if (!ChallengeList.Focus()) Focus();
     }
 
     private static bool KeyMatches(string pressed, string? configured, string fallback)

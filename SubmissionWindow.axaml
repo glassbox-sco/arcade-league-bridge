@@ -6,8 +6,7 @@
         WindowStartupLocation="CenterScreen"
         WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
         CanResize="True" ShowInTaskbar="False" Topmost="True"
-        FontFamily="Segoe UI, Inter, sans-serif"
-        KeyDown="SubmissionWindow_KeyDown">
+        FontFamily="Segoe UI, Inter, sans-serif">
 
   <!-- Colours, radii and type follow the Arcade League website (globals.css "al-" tokens):
        navy panels #0D1530, lines #223451, cyan #27CFFF, pink #FF48BC, yellow #FFD24B,
@@ -231,7 +230,7 @@
                 <StackPanel Spacing="10">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="YOUR SCREENSHOT" Classes="kicker" VerticalAlignment="Center" />
-                    <Button x:Name="RetakeButton" Grid.Column="1" Classes="ghost" Click="Retake_Click"
+                    <Button x:Name="RetakeButton" Grid.Column="1" Classes="ghost" Click="Retake_Click" Focusable="False"
                             ToolTip.Tip="Take the screenshot again">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border Classes="keycap"><TextBlock x:Name="RetakeKeyText" Text="R" /></Border>
@@ -285,7 +284,7 @@
                       <Border Classes="step-num"><TextBlock Text="1" /></Border>
                       <TextBlock Text="CHOOSE CHALLENGE" Classes="step-title" />
                     </StackPanel>
-                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="ghost" Click="Refresh_Click"
+                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="ghost" Click="Refresh_Click" Focusable="False"
                             ToolTip.Tip="Refresh live Challenges">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border Classes="keycap"><TextBlock x:Name="RefreshKeyText" Text="F5" /></Border>
@@ -360,7 +359,7 @@
                   <Button x:Name="SubmitButton" Width="236" Height="236" Classes="submit-round"
                           HorizontalAlignment="Center" VerticalAlignment="Center"
                           Background="Transparent" BorderBrush="Transparent"
-                          BorderThickness="0" Padding="0" Focusable="True"
+                          BorderThickness="0" Padding="0" Focusable="False"
                           PointerEntered="SubmitButton_PointerEntered"
                           PointerExited="SubmitButton_PointerExited"
                           GotFocus="SubmitButton_GotFocus"
