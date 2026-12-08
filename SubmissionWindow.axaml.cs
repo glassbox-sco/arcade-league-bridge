@@ -967,10 +967,10 @@ public partial class SubmissionWindow : Window
     private static string DisplayCabinetKey(string key) => DisplayKey(key, key);
 
     /// <summary>Used only by tools/UiPreview to render this popup with sample data.</summary>
-    internal void ShowPreview(IReadOnlyList<BridgeChallenge> challenges, string playerName)
+    internal void ShowPreview(IReadOnlyList<BridgeChallenge> challenges, string playerName, string? machineName = null, string? scoreText = null)
     {
         _deviceToken = "preview";
-        SetConnectionDisplay("CONNECTED", "· ARCADE CABINET", connected: true);
+        SetConnectionDisplay("CONNECTED", $"· {(machineName ?? "ARCADE CABINET").ToUpperInvariant()}", connected: true);
         PlayerNameText.Text = playerName;
         AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
         _challenges.Clear();
@@ -983,6 +983,11 @@ public partial class SubmissionWindow : Window
         SetStatus(DetectionStatusMessage(), warning: DetectedWithoutChallenge);
         UpdateSubmitState();
         SetStep(_detection.Matches.Count == 1 ? Step.Score : Step.Challenge);
+        if (!string.IsNullOrEmpty(scoreText) && ResultInput.IsEnabled)
+        {
+            ResultInput.Text = scoreText;
+            SetStatus("Ready to submit. Press ENTER or the SUBMIT button to send your score and screenshot.", success: true);
+        }
     }
 
     // ===== Game detection =====

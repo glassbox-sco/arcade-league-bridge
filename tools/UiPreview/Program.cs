@@ -33,15 +33,25 @@ Render("2-no-game-detected.png", null);
 Render("3-game-without-challenge.png",
     new DetectedGame(EmulatorKind.RetroArch, "RetroArch · FBNeo core", "sf2", null, "command line"));
 
+// Larger render used for the Bridge page on the Arcade League website.
+Render("website-bridge-in-action.png",
+    new DetectedGame(EmulatorKind.Mame, "MAME", "mspacman", "Ms. Pac-Man", "window title"),
+    width: 1600, height: 1000, player: "VirtualPostman", machine: "Arcade Cabinet", score: "103450");
+
 Console.WriteLine($"Previews written to {outputFolder}");
 return 0;
 
-void Render(string fileName, DetectedGame? detected)
+void Render(string fileName, DetectedGame? detected, int width = 1280, int height = 800,
+    string player = "PACMANIAC", string? machine = null, string? score = null)
 {
-    var window = new SubmissionWindow(screenshot, new BridgeSettings(), null, detected);
+    var window = new SubmissionWindow(screenshot, new BridgeSettings(), null, detected)
+    {
+        Width = width,
+        Height = height
+    };
     window.Show();
     Pump();
-    window.ShowPreview(challenges.Select(Clone).ToList(), "PACMANIAC");
+    window.ShowPreview(challenges.Select(Clone).ToList(), player, machine, score);
     Pump();
     using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was rendered.");
     frame.Save(Path.Combine(outputFolder, fileName));
