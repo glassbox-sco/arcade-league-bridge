@@ -57,6 +57,7 @@ public static class ScreenshotCapture
     private const int SwRestore = 9;
     private const int SwShow = 5;
     private static readonly IntPtr HwndTopmost = new(-1);
+    private static readonly IntPtr HwndTop = IntPtr.Zero;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpShowWindow = 0x0040;
@@ -286,7 +287,7 @@ public static class ScreenshotCapture
         try
         {
             if (IsIconic(gameWindow)) _ = ShowWindow(gameWindow, SwRestore);
-            _ = SetForegroundWindow(gameWindow);
+            _ = BringToFront(gameWindow, topmost: false);
         }
         catch { /* Best effort only. */ }
     }
@@ -296,7 +297,20 @@ public static class ScreenshotCapture
     /// owns the foreground change it, so this briefly joins the foreground window's input
     /// queue (a standard technique) before raising the popup. Returns true if it is in front.
     /// </summary>
-    public static bool BringToFront(IntPtr window)
+    public static bool BringToFront(IntPtr window) => BringToFront(window, topmost: true);
+
+    /// <summary>
+    /// Hands the foreground back to the game while a Bridge window still owns it (Windows only
+    /// lets the foreground app pass it on). Called as the popup closes, before Windows would
+    /// otherwise activate the next window in line, such as the LaunchBox window behind the game.
+    /// </summary>
+    public static bool ReturnToGame(IntPtr gameWindow)
+    {
+        if (!OperatingSystem.IsWindows() || gameWindow == IntPtr.Zero || !IsWindow(gameWindow)) return false;
+        return BringToFront(gameWindow, topmost: false);
+    }
+
+    private static bool BringToFront(IntPtr window, bool topmost)
     {
         if (!OperatingSystem.IsWindows() || window == IntPtr.Zero) return false;
         try
@@ -311,7 +325,7 @@ public static class ScreenshotCapture
             {
                 if (IsIconic(window)) _ = ShowWindow(window, SwRestore);
                 _ = ShowWindow(window, SwShow);
-                _ = SetWindowPos(window, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+                _ = SetWindowPos(window, topmost ? HwndTopmost : HwndTop, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
                 _ = BringWindowToTop(window);
                 _ = SetForegroundWindow(window);
                 _ = SetFocus(window);
@@ -327,6 +341,9 @@ public static class ScreenshotCapture
             return false;
         }
     }
+
+    public static bool IsForeground(IntPtr window)
+        => OperatingSystem.IsWindows() && window != IntPtr.Zero && GetForegroundWindow() == window;
 
     /// <summary>"mame.exe — 'MAME: Virtua Cop [vcop]'" for the diagnostic log.</summary>
     public static string DescribeForegroundWindow()

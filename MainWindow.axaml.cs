@@ -208,13 +208,25 @@ public partial class MainWindow : Window
         {
             _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning, capture.DetectedGame);
             var localWindow = _submissionWindow;
+            localWindow.Closing += (_, _) =>
+            {
+                // Give the game the foreground while the popup still has it. Once the popup is
+                // gone, Windows activates the next window itself (often the LaunchBox window)
+                // and no longer lets Bridge choose.
+                localWindow.Topmost = false;
+                var returned = ScreenshotCapture.ReturnToGame(capture.GameWindow);
+                BridgeLog.Info(returned
+                    ? "Focus returned to the game."
+                    : $"Could not return focus to the game; in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+            };
             localWindow.Closed += (_, _) =>
             {
                 // Captures are permanent local copies in Pictures\Arcade League Bridge\Screenshots.
                 if (ReferenceEquals(_submissionWindow, localWindow)) _submissionWindow = null;
                 BridgeLog.Info("Popup closed.");
-                // Put a fullscreen game back in front so the player can carry on without Alt+Tab.
-                ScreenshotCapture.TryRestoreGameWindow(capture.GameWindow);
+                // Second attempt, in case another window took the foreground as the popup closed.
+                if (!ScreenshotCapture.IsForeground(capture.GameWindow))
+                    ScreenshotCapture.TryRestoreGameWindow(capture.GameWindow);
                 // Closing the popup never closes the global shortcut listener. The next F10 press
                 // creates a fresh screenshot and opens a fresh submission window.
             };

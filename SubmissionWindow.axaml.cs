@@ -20,6 +20,7 @@ public partial class SubmissionWindow : Window
     private readonly BridgeSettings _settings;
     private readonly BridgeApiClient _api = new();
     private DetectedGame? _detectedGame;
+    private PopupKeyboardCapture? _keyboardCapture;
     private ChallengeMatcher.MatchResult _detection = new([], false);
     private bool _challengesLoaded;
     private string? _mismatchConfirmedFor;
@@ -76,8 +77,11 @@ public partial class SubmissionWindow : Window
         LoadPreviewIfAvailable();
         if (!string.IsNullOrWhiteSpace(_captureWarning)) SetStatus(_captureWarning, warning: true);
         Opened += SubmissionWindow_Opened;
+        Opened += (_, _) => StartKeyboardCapture();
         Closed += (_, _) =>
         {
+            _keyboardCapture?.Dispose();
+            _keyboardCapture = null;
             _previewBitmap?.Dispose();
             _api.Dispose();
         };
@@ -775,6 +779,8 @@ public partial class SubmissionWindow : Window
             _retaking = false;
             Show();
             Activate();
+            // Back in front of the game, so the exclusive keyboard capture applies again.
+            ScreenshotCapture.BringToFront(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
             UpdateSubmitState();
         }
     }
@@ -808,14 +814,50 @@ public partial class SubmissionWindow : Window
         StatusDot.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
+    /// <summary>
+    /// Takes the keyboard exclusively while the popup is in front, so ESC and typed numbers
+    /// never reach the emulator or the frontend's exit hotkey behind it.
+    /// </summary>
+    private void StartKeyboardCapture()
+    {
+        if (_keyboardCapture is not null) return;
+        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        _keyboardCapture = PopupKeyboardCapture.TryStart(handle,
+            (vk, text) => Avalonia.Threading.Dispatcher.UIThread.Post(() => HandleCapturedKey(vk, text)));
+        BridgeLog.Info(_keyboardCapture is null
+            ? "Exclusive keyboard capture unavailable; keys may also reach the game."
+            : "Exclusive keyboard capture on: keys go only to the popup.");
+    }
+
     private void SubmissionWindow_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (_submitting || _retaking) return;
-        var key = e.Key.ToString();
+        if (HandleKey(e.Key, text: null, captured: false)) e.Handled = true;
+    }
+
+    private void HandleCapturedKey(uint virtualKey, string? text)
+    {
+        var key = VirtualKeyToKey(virtualKey);
+        if (key != Key.None) HandleKey(key, text, captured: true);
+    }
+
+    /// <summary>
+    /// Cabinet key handling shared by normal keyboard events and exclusively captured keys.
+    /// Captured keys never reach the score box by themselves, so typing is applied here.
+    /// Returns true when the key was handled.
+    /// </summary>
+    private bool HandleKey(Key pressed, string? text, bool captured)
+    {
+        if (_submitting || _retaking) return captured;
+        var key = pressed.ToString();
 
         // While typing a score, number, separator and editing keys always go to the text box,
         // even if they are also assigned as cabinet buttons (many encoders send "1" for Start).
-        if (_step == Step.Score && ResultInput.IsFocused && IsScoreTypingKey(e.Key)) return;
+        if (_step == Step.Score && ResultInput.IsEnabled && (captured || ResultInput.IsFocused) && IsScoreTypingKey(pressed))
+        {
+            if (!captured) return false;   // the TextBox handles it itself
+            EditScoreText(pressed, text);
+            return true;
+        }
 
         if (KeyMatches(key, _settings.CabinetBackKey, "Escape"))
         {
@@ -823,27 +865,28 @@ public partial class SubmissionWindow : Window
             // Bridge stays in the tray and the shortcut opens a fresh popup next time.
             if (_step == Step.Score && !_submissionUncertain && !_submissionSucceeded) SetStep(Step.Challenge);
             else Close();
-            e.Handled = true;
-            return;
+            return true;
         }
         if (KeyMatches(key, _settings.CabinetRetakeKey, "R"))
         {
-            Retake_Click(this, new RoutedEventArgs()); e.Handled = true; return;
+            Retake_Click(this, new RoutedEventArgs());
+            return true;
         }
         if (KeyMatches(key, _settings.CabinetRefreshKey, "F5"))
         {
-            _ = RefreshChallengesAsync(true); e.Handled = true; return;
+            _ = RefreshChallengesAsync(true);
+            return true;
         }
         if (KeyMatches(key, _settings.CabinetPreviousKey, "Up"))
         {
             if (_step == Step.Score) SetStep(Step.Challenge);
             else NavigateChallenge(-1);
-            e.Handled = true; return;
+            return true;
         }
         if (KeyMatches(key, _settings.CabinetNextKey, "Down"))
         {
             if (_step == Step.Challenge) NavigateChallenge(1);
-            e.Handled = true; return;
+            return true;
         }
         if (KeyMatches(key, _settings.CabinetConfirmKey, "Enter"))
         {
@@ -859,15 +902,106 @@ public partial class SubmissionWindow : Window
             {
                 Submit_Click(this, new RoutedEventArgs());
             }
-            e.Handled = true;
-            return;
+            return true;
         }
 
-        // Typing a number while on the Challenge list jumps straight to score entry. The key
-        // is not marked handled, so the character itself lands in the newly focused score box.
-        if (_step == Step.Challenge && IsDigitKey(e.Key) && ResultInput.IsEnabled)
+        // Typing a number while on the Challenge list jumps straight to score entry.
+        if (_step == Step.Challenge && IsDigitKey(pressed) && ResultInput.IsEnabled)
+        {
             SetStep(Step.Score);
+            if (!captured) return false;   // the character itself lands in the focused score box
+            EditScoreText(pressed, text);
+            return true;
+        }
+        return captured;
     }
+
+    /// <summary>Applies a captured key to the score box (insert, delete, caret movement).</summary>
+    private void EditScoreText(Key key, string? text)
+    {
+        var current = ResultInput.Text ?? string.Empty;
+        var start = Math.Clamp(Math.Min(ResultInput.SelectionStart, ResultInput.SelectionEnd), 0, current.Length);
+        var end = Math.Clamp(Math.Max(ResultInput.SelectionStart, ResultInput.SelectionEnd), 0, current.Length);
+        if (start == end) start = end = Math.Clamp(ResultInput.CaretIndex, 0, current.Length);
+
+        void Replace(int from, int to, string insert)
+        {
+            ResultInput.Text = current[..from] + insert + current[to..];
+            MoveCaret(from + insert.Length);
+        }
+
+        void MoveCaret(int position)
+        {
+            var length = (ResultInput.Text ?? string.Empty).Length;
+            var caret = Math.Clamp(position, 0, length);
+            ResultInput.CaretIndex = caret;
+            ResultInput.SelectionStart = caret;
+            ResultInput.SelectionEnd = caret;
+        }
+
+        switch (key)
+        {
+            case Key.Back:
+                if (start != end) Replace(start, end, string.Empty);
+                else if (start > 0) Replace(start - 1, start, string.Empty);
+                break;
+            case Key.Delete:
+                if (start != end) Replace(start, end, string.Empty);
+                else if (start < current.Length) Replace(start, start + 1, string.Empty);
+                break;
+            case Key.Left: MoveCaret(start == end ? start - 1 : start); break;
+            case Key.Right: MoveCaret(start == end ? end + 1 : end); break;
+            case Key.Home: MoveCaret(0); break;
+            case Key.End: MoveCaret(current.Length); break;
+            default:
+                if (!string.IsNullOrEmpty(text) && !char.IsControl(text[0])) Replace(start, end, text);
+                break;
+        }
+    }
+
+    /// <summary>Windows virtual-key code to Avalonia key (the keys Bridge uses).</summary>
+    private static Key VirtualKeyToKey(uint vk) => vk switch
+    {
+        >= 0x30 and <= 0x39 => Key.D0 + (int)(vk - 0x30),
+        >= 0x41 and <= 0x5A => Key.A + (int)(vk - 0x41),
+        >= 0x60 and <= 0x69 => Key.NumPad0 + (int)(vk - 0x60),
+        >= 0x70 and <= 0x87 => Key.F1 + (int)(vk - 0x70),
+        0x08 => Key.Back,
+        0x09 => Key.Tab,
+        0x0D => Key.Enter,
+        0x13 => Key.Pause,
+        0x1B => Key.Escape,
+        0x20 => Key.Space,
+        0x21 => Key.PageUp,
+        0x22 => Key.PageDown,
+        0x23 => Key.End,
+        0x24 => Key.Home,
+        0x25 => Key.Left,
+        0x26 => Key.Up,
+        0x27 => Key.Right,
+        0x28 => Key.Down,
+        0x2D => Key.Insert,
+        0x2E => Key.Delete,
+        0x5D => Key.Apps,
+        0x6A => Key.Multiply,
+        0x6B => Key.Add,
+        0x6D => Key.Subtract,
+        0x6E => Key.Decimal,
+        0x6F => Key.Divide,
+        0x91 => Key.Scroll,
+        0xBA => Key.OemSemicolon,
+        0xBB => Key.OemPlus,
+        0xBC => Key.OemComma,
+        0xBD => Key.OemMinus,
+        0xBE => Key.OemPeriod,
+        0xBF => Key.OemQuestion,
+        0xC0 => Key.OemTilde,
+        0xDB => Key.OemOpenBrackets,
+        0xDC => Key.OemPipe,
+        0xDD => Key.OemCloseBrackets,
+        0xDE => Key.OemQuotes,
+        _ => Key.None
+    };
 
     private void SetStep(Step step, bool focus = true)
     {
