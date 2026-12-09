@@ -19,6 +19,7 @@ public partial class App : Application
     public ICommand PairCommand { get; }
     public ICommand SettingsCommand { get; }
     public ICommand ExitCommand { get; }
+    public ICommand OpenLogCommand { get; }
 
     public App()
     {
@@ -35,6 +36,7 @@ public partial class App : Application
             _mainWindow?.NavigateToSettings();
         });
         ExitCommand = new RelayCommand(ExitApplication);
+        OpenLogCommand = new RelayCommand(BridgeLog.OpenFolder);
     }
 
     public override void Initialize()
@@ -80,6 +82,12 @@ public partial class App : Application
                 desktop.MainWindow = _mainWindow;
             }
 
+            // Keep a tray app alive after an unexpected UI error, but record it.
+            Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
+            {
+                BridgeLog.Error("Unhandled UI exception", e.Exception);
+                e.Handled = true;
+            };
             RefreshGlobalHotkey();
             StartShowExistingListener();
             desktop.Exit += (_, _) => DisposeServices();
@@ -92,11 +100,21 @@ public partial class App : Application
     {
         _hotkeyService?.Dispose();
         _hotkeyService = new WindowsGlobalHotkeyService();
-        var result = _hotkeyService.Register(_settings, () => _mainWindow?.OpenSubmission());
+        var result = _hotkeyService.Register(_settings, () =>
+        {
+            BridgeLog.Info($"Shortcut {FormatHotkey(_settings)} pressed.");
+            _mainWindow?.OpenSubmission();
+        });
         if (!result.Success)
+        {
+            BridgeLog.Warn($"Shortcut {FormatHotkey(_settings)} could not be registered: {result.Message}");
             _mainWindow?.SetGlobalHotkeyStatus(result.Message);
+        }
         else
+        {
+            BridgeLog.Info($"Shortcut {FormatHotkey(_settings)} registered.");
             _mainWindow?.SetGlobalHotkeyStatus($"Global shortcut active: {FormatHotkey(_settings)}");
+        }
     }
 
     public void ShowMain()

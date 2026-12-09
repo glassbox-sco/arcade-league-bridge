@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         _settings = settings;
         _rainbow = new RainbowFrameAnimator(NeonFrame);
         ShowDashboardPage();
+        TitleVersionText.Text = $"v{AppVersion}";
         _ = RefreshPairStatusAsync();
         Opened += MainWindow_Opened;
         Closing += MainWindow_Closing;
@@ -157,24 +158,45 @@ public partial class MainWindow : Window
         {
             if (_submissionWindow.IsVisible)
             {
+                BridgeLog.Info("Popup already open; bringing it to the front.");
                 _submissionWindow.Topmost = true;
                 _submissionWindow.Activate();
+                ScreenshotCapture.BringToFront(_submissionWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+            }
+            else
+            {
+                BridgeLog.Info("Shortcut ignored: a Retake is in progress.");
             }
             return;
         }
-        if (_capturing) return;
+        if (_capturing)
+        {
+            BridgeLog.Info("Shortcut ignored: a capture is already in progress.");
+            return;
+        }
         _capturing = true;
 
         ScreenshotResult capture;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            // The pixels are grabbed before the first await, so the evidence is the game
-            // screen, not Bridge UI. Encoding and saving then run off the UI thread.
-            capture = await ScreenshotCapture.CaptureActiveMonitorAsync(_settings.AutoDetectGame, _settings.RetroArchNetworkPort);
+            BridgeLog.Info($"Capturing. Window in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+            // The popup only appears after the capture, so the evidence is the game screen,
+            // not Bridge UI. A stuck graphics driver must not block every later F10 press.
+            capture = await ScreenshotCapture
+                .CaptureActiveMonitorAsync(_settings.AutoDetectGame, _settings.RetroArchNetworkPort)
+                .WaitAsync(TimeSpan.FromSeconds(20));
+            BridgeLog.Info($"Captured {capture.Width}x{capture.Height} with {(capture.UsedGpuCapture ? "GPU" : "GDI")} capture in {timer.ElapsedMilliseconds} ms" +
+                           $"{(capture.LooksBlank ? " (looks black)" : "")}; saved {Path.GetFileName(capture.Path)}.");
+            var game = capture.DetectedGame;
+            BridgeLog.Info(game is null
+                ? "Game detection: no supported emulator recognised."
+                : $"Game detection: {game.EmulatorLabel}, ROM '{game.RomName ?? "-"}', title '{game.GameTitle ?? "-"}' (from {game.Source}).");
         }
         catch (Exception ex)
         {
-            SetDashboardStatus($"Screenshot capture failed: {ex.Message}");
+            BridgeLog.Error("Screenshot capture failed", ex);
+            ReportShortcutFailure($"Screenshot capture failed: {(ex is TimeoutException ? "the graphics driver did not respond" : ex.Message)}");
             return;
         }
         finally
@@ -182,23 +204,55 @@ public partial class MainWindow : Window
             _capturing = false;
         }
 
-        _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning, capture.DetectedGame);
-        var localWindow = _submissionWindow;
-        localWindow.Closed += (_, _) =>
+        try
         {
-            // Captures are permanent local copies in Pictures\Arcade League Bridge\Screenshots.
-            if (ReferenceEquals(_submissionWindow, localWindow)) _submissionWindow = null;
-            // Put a fullscreen game back in front so the player can carry on without Alt+Tab.
-            ScreenshotCapture.TryRestoreGameWindow(capture.GameWindow);
-            // Closing the popup never closes the global shortcut listener. The next F10 press
-            // creates a fresh screenshot and opens a fresh submission window.
-        };
+            _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning, capture.DetectedGame);
+            var localWindow = _submissionWindow;
+            localWindow.Closed += (_, _) =>
+            {
+                // Captures are permanent local copies in Pictures\Arcade League Bridge\Screenshots.
+                if (ReferenceEquals(_submissionWindow, localWindow)) _submissionWindow = null;
+                BridgeLog.Info("Popup closed.");
+                // Put a fullscreen game back in front so the player can carry on without Alt+Tab.
+                ScreenshotCapture.TryRestoreGameWindow(capture.GameWindow);
+                // Closing the popup never closes the global shortcut listener. The next F10 press
+                // creates a fresh screenshot and opens a fresh submission window.
+            };
 
-        // Do not use ShowDialog(owner): the main window is commonly hidden while a game runs,
-        // and a modal window owned by a hidden window can fail to surface on the desktop.
-        localWindow.Show();
-        localWindow.Topmost = true;
-        localWindow.Activate();
+            // Do not use ShowDialog(owner): the main window is commonly hidden while a game runs,
+            // and a modal window owned by a hidden window can fail to surface on the desktop.
+            localWindow.Show();
+            localWindow.Topmost = true;
+            localWindow.Activate();
+
+            // Fullscreen games (MAME, RetroArch) hold the foreground; Windows can refuse a plain
+            // Activate, leaving the popup hidden behind the game. Force it to the front.
+            var handle = localWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            var inFront = ScreenshotCapture.BringToFront(handle);
+            BridgeLog.Info(inFront
+                ? "Popup shown and in front."
+                : $"Popup shown, but Windows kept another window in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+        }
+        catch (Exception ex)
+        {
+            BridgeLog.Error("Could not open the submission popup", ex);
+            _submissionWindow = null;
+            ReportShortcutFailure($"The submission popup could not open: {ex.Message}");
+        }
+    }
+
+    /// <summary>When the shortcut fails, say so on screen instead of failing silently.</summary>
+    private void ReportShortcutFailure(string message)
+    {
+        SetDashboardStatus($"{message}  (Details are in the diagnostic log: tray menu › Open Diagnostic Log.)");
+        try
+        {
+            EnsureVisibleFromTray();
+            WindowState = WindowState.Normal;
+            Activate();
+            ScreenshotCapture.BringToFront(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+        }
+        catch { /* Best effort. */ }
     }
 
     public void EnsureVisibleFromTray()

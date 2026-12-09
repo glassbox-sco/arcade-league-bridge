@@ -17,7 +17,7 @@
             <Image Source="/Assets/ArcadeLeagueBridge-1024.png" Width="24" Height="24" />
             <TextBlock Text="ARCADE LEAGUE BRIDGE" FontSize="13" FontWeight="ExtraBold"
                        Foreground="#DDEBFF" VerticalAlignment="Center" />
-            <TextBlock Text="v0.6.0 · AVALONIA PREVIEW 9" FontSize="10" Foreground="#7F91B1"
+            <TextBlock x:Name="TitleVersionText" Text="v0.6.0" FontSize="10" Foreground="#7F91B1"
                        VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">

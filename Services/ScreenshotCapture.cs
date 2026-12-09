@@ -55,6 +55,19 @@ public static class ScreenshotCapture
     }
 
     private const int SwRestore = 9;
+    private const int SwShow = 5;
+    private static readonly IntPtr HwndTopmost = new(-1);
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpShowWindow = 0x0040;
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr window);
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, System.Text.StringBuilder text, int maxCount);
+    [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool ShowWindow(IntPtr window, int command);
@@ -122,6 +135,9 @@ public static class ScreenshotCapture
                 Thread.Sleep(150);
         }
         if (gpuFrame is { } gpu && !LooksBlank(gpu)) return gpu;
+        BridgeLog.Info(gpuFrame is null
+            ? $"GPU capture unavailable ({gpuFailure ?? "unknown reason"}); using GDI capture."
+            : "GPU capture returned a black frame; trying GDI capture.");
 
         // 2) GDI fallback (remote desktop sessions, unusual drivers, or a GPU frame that
         //    came back black). Keep whichever result actually has picture content.
@@ -273,6 +289,70 @@ public static class ScreenshotCapture
             _ = SetForegroundWindow(gameWindow);
         }
         catch { /* Best effort only. */ }
+    }
+
+    /// <summary>
+    /// Brings a Bridge window in front of a fullscreen game. Windows only lets the app that
+    /// owns the foreground change it, so this briefly joins the foreground window's input
+    /// queue (a standard technique) before raising the popup. Returns true if it is in front.
+    /// </summary>
+    public static bool BringToFront(IntPtr window)
+    {
+        if (!OperatingSystem.IsWindows() || window == IntPtr.Zero) return false;
+        try
+        {
+            var foreground = GetForegroundWindow();
+            if (foreground == window) return true;
+            var foregroundThread = GetWindowThreadProcessId(foreground, out _);
+            var ourThread = GetCurrentThreadId();
+            var attached = foregroundThread != 0 && foregroundThread != ourThread &&
+                           AttachThreadInput(ourThread, foregroundThread, true);
+            try
+            {
+                if (IsIconic(window)) _ = ShowWindow(window, SwRestore);
+                _ = ShowWindow(window, SwShow);
+                _ = SetWindowPos(window, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+                _ = BringWindowToTop(window);
+                _ = SetForegroundWindow(window);
+                _ = SetFocus(window);
+            }
+            finally
+            {
+                if (attached) _ = AttachThreadInput(ourThread, foregroundThread, false);
+            }
+            return GetForegroundWindow() == window;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>"mame.exe — 'MAME: Virtua Cop [vcop]'" for the diagnostic log.</summary>
+    public static string DescribeForegroundWindow()
+    {
+        if (!OperatingSystem.IsWindows()) return "(not Windows)";
+        try
+        {
+            var window = GetForegroundWindow();
+            if (window == IntPtr.Zero) return "(none)";
+            _ = GetWindowThreadProcessId(window, out var processId);
+            string exe;
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById((int)processId);
+                exe = process.ProcessName + ".exe";
+            }
+            catch { exe = $"process {processId}"; }
+            var length = GetWindowTextLength(window);
+            var title = new System.Text.StringBuilder(Math.Max(length + 1, 1));
+            if (length > 0) _ = GetWindowText(window, title, title.Capacity);
+            return $"{exe} — '{title}'";
+        }
+        catch (Exception ex)
+        {
+            return $"(unknown: {ex.Message})";
+        }
     }
 
     internal enum CaptureMethod { Gpu, Gdi }

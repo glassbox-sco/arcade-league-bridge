@@ -16,9 +16,19 @@ internal static class Program
         using var mutex = new Mutex(initiallyOwned: true, InstanceMutexName, out var createdNew);
         if (!createdNew)
         {
+            BridgeLog.Info("Bridge is already running; asking the running copy to show its window.");
             SignalExistingInstance();
             return;
         }
+
+        BridgeLog.Info($"Bridge {typeof(Program).Assembly.GetName().Version} starting ({Environment.OSVersion}, {(Environment.Is64BitProcess ? "64" : "32")}-bit).");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            BridgeLog.Error("Unhandled exception (Bridge is closing)", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            BridgeLog.Error("Unobserved background task exception", e.Exception);
+            e.SetObserved();
+        };
 
         try
         {
