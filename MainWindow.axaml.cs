@@ -232,6 +232,12 @@ public partial class MainWindow : Window
                 // creates a fresh screenshot and opens a fresh submission window.
             };
 
+            // Cover the whole screen the game is on. The captured screenshot is the backdrop, so
+            // nothing behind a minimised exclusive-fullscreen game (such as LaunchBox) shows.
+            localWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+            localWindow.Position = new Avalonia.PixelPoint(capture.MonitorX + 40, capture.MonitorY + 40);
+            localWindow.WindowState = WindowState.FullScreen;
+
             // Do not use ShowDialog(owner): the main window is commonly hidden while a game runs,
             // and a modal window owned by a hidden window can fail to surface on the desktop.
             localWindow.Show();

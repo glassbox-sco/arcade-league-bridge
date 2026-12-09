@@ -155,8 +155,22 @@
     </Style>
   </Window.Styles>
 
-  <Grid Background="Transparent" ClipToBounds="True">
-    <Border CornerRadius="18" ClipToBounds="True" BorderBrush="#223451" BorderThickness="1">
+  <Grid Background="#05070F" ClipToBounds="True">
+    <!-- The popup covers the game's whole screen. Games in exclusive fullscreen (MAME's
+         Direct3D mode) are minimised while it is open, so instead of whatever is behind
+         them (such as LaunchBox) the backdrop shows the captured game screen, blurred and
+         dimmed, as if the game were paused behind the panel. -->
+    <Image x:Name="BackdropImage" Stretch="UniformToFill" IsHitTestVisible="False"
+           HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Image.Effect>
+        <BlurEffect Radius="16" />
+      </Image.Effect>
+    </Image>
+    <Border Background="#B3040610" IsHitTestVisible="False" />
+
+    <Viewbox Stretch="Uniform" Margin="28">
+    <Border CornerRadius="18" ClipToBounds="True" BorderBrush="#2B5C86" BorderThickness="1"
+            BoxShadow="0 0 0 4 #0A1426, 0 0 48 0 #5527CFFF">
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
           <GradientStop Color="#040509" Offset="0" />
@@ -168,7 +182,6 @@
 
       <!-- The whole layout is designed at 1280×800 and scales to any window or screen size,
            including 4:3 cabinet monitors. -->
-      <Viewbox Stretch="Uniform">
         <Grid Width="1280" Height="800" Margin="0"
               RowDefinitions="64,*,Auto,Auto">
 
@@ -441,7 +454,7 @@
             </StackPanel>
           </StackPanel>
         </Grid>
-      </Viewbox>
     </Border>
+    </Viewbox>
   </Grid>
 </Window>

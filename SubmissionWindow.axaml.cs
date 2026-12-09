@@ -133,6 +133,7 @@ public partial class SubmissionWindow : Window
                 using var stream = new MemoryStream(png.ToArray());
                 _previewBitmap = new Bitmap(stream);
                 ScreenshotPreview.Source = _previewBitmap;
+                BackdropImage.Source = _previewBitmap;
             }
             catch (Exception ex)
             {
@@ -793,6 +794,7 @@ public partial class SubmissionWindow : Window
         using var stream = new MemoryStream(png.ToArray());
         _previewBitmap = new Bitmap(stream);
         ScreenshotPreview.Source = _previewBitmap;
+        BackdropImage.Source = _previewBitmap;
     }
 
     private void SetConnectionDisplay(string status, string machine, bool connected)

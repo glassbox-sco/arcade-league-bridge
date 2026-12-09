@@ -132,7 +132,7 @@ public static class ScreenshotCapture
         for (var attempt = 0; attempt < 2 && gpuFrame is null; attempt++)
         {
             if (DesktopDuplicationCapture.TryCapture(monitor, out var w, out var h, out var px, out gpuFailure) && px is not null)
-                gpuFrame = new CapturedFrame(w, h, px, gameWindow, CaptureMethod.Gpu);
+                gpuFrame = new CapturedFrame(w, h, px, gameWindow, CaptureMethod.Gpu, bounds.Left, bounds.Top);
             else if (attempt == 0)
                 Thread.Sleep(150);
         }
@@ -154,7 +154,7 @@ public static class ScreenshotCapture
                 throw new InvalidOperationException("The display is too large to capture in memory.");
             var pixelBytes = new byte[(int)byteCountLong];
             CaptureBgraPixels(bounds.Left, bounds.Top, width, height, pixelBytes);
-            var gdiFrame = new CapturedFrame(width, height, pixelBytes, gameWindow, CaptureMethod.Gdi);
+            var gdiFrame = new CapturedFrame(width, height, pixelBytes, gameWindow, CaptureMethod.Gdi, bounds.Left, bounds.Top);
             if (gpuFrame is null || !LooksBlank(gdiFrame)) return gdiFrame;
             return gpuFrame.Value;
         }
@@ -231,6 +231,8 @@ public static class ScreenshotCapture
         return new ScreenshotResult(path, frame.Width, frame.Height, looksBlank, lossy)
         {
             GameWindow = frame.GameWindow,
+            MonitorX = frame.MonitorX,
+            MonitorY = frame.MonitorY,
             UsedGpuCapture = frame.Method == CaptureMethod.Gpu
         };
     }
@@ -391,7 +393,7 @@ public static class ScreenshotCapture
 
     internal enum CaptureMethod { Gpu, Gdi }
 
-    private readonly record struct CapturedFrame(int Width, int Height, byte[] Pixels, IntPtr GameWindow, CaptureMethod Method);
+    private readonly record struct CapturedFrame(int Width, int Height, byte[] Pixels, IntPtr GameWindow, CaptureMethod Method, int MonitorX = 0, int MonitorY = 0);
 
     /// <summary>
     /// Returns the permanent local Screenshots folder, creating it if needed.
@@ -521,6 +523,9 @@ public sealed record ScreenshotResult(string Path, int Width, int Height, bool L
     /// <summary>The window that was in front when the shortcut was pressed (normally the game).</summary>
     public IntPtr GameWindow { get; init; }
     public bool UsedGpuCapture { get; init; }
+    /// <summary>Top-left corner of the captured monitor in desktop pixels (the popup covers it).</summary>
+    public int MonitorX { get; init; }
+    public int MonitorY { get; init; }
     /// <summary>The emulator and game Bridge detected, or null if none was recognised.</summary>
     public DetectedGame? DetectedGame { get; init; }
 
