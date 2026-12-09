@@ -224,9 +224,10 @@ public partial class MainWindow : Window
                 // Captures are permanent local copies in Pictures\Arcade League Bridge\Screenshots.
                 if (ReferenceEquals(_submissionWindow, localWindow)) _submissionWindow = null;
                 BridgeLog.Info("Popup closed.");
-                // Second attempt, in case another window took the foreground as the popup closed.
-                if (!ScreenshotCapture.IsForeground(capture.GameWindow))
-                    ScreenshotCapture.TryRestoreGameWindow(capture.GameWindow);
+                // Fullscreen games can take a moment to come back, and Windows may activate another
+                // window (such as LaunchBox) as the popup closes. Check a few times and switch back
+                // to the game until it is in front and drawing again.
+                EnsureGameIsBack(capture.GameWindow);
                 // Closing the popup never closes the global shortcut listener. The next F10 press
                 // creates a fresh screenshot and opens a fresh submission window.
             };
@@ -251,6 +252,35 @@ public partial class MainWindow : Window
             _submissionWindow = null;
             ReportShortcutFailure($"The submission popup could not open: {ex.Message}");
         }
+    }
+
+    private static void EnsureGameIsBack(IntPtr gameWindow)
+    {
+        if (gameWindow == IntPtr.Zero) return;
+        var delays = new[] { 150, 400, 900, 1800 };
+        var attempt = 0;
+        var timer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delays[0]) };
+        timer.Tick += (_, _) =>
+        {
+            if (ScreenshotCapture.GameIsBack(gameWindow))
+            {
+                timer.Stop();
+                BridgeLog.Info($"Game is back in front (check {attempt + 1}).");
+                return;
+            }
+            ScreenshotCapture.ReturnToGame(gameWindow);
+            attempt++;
+            if (attempt >= delays.Length)
+            {
+                timer.Stop();
+                BridgeLog.Warn(ScreenshotCapture.GameIsBack(gameWindow)
+                    ? "Game is back in front after retries."
+                    : $"Game did not come back to the front; in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+                return;
+            }
+            timer.Interval = TimeSpan.FromMilliseconds(delays[attempt]);
+        };
+        timer.Start();
     }
 
     /// <summary>When the shortcut fails, say so on screen instead of failing silently.</summary>

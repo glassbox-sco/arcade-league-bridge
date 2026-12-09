@@ -63,6 +63,7 @@ public static class ScreenshotCapture
     private const uint SwpShowWindow = 0x0040;
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr window, [MarshalAs(UnmanagedType.Bool)] bool altTab);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool AttachThreadInput(uint attach, uint attachTo, bool doAttach);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool BringWindowToTop(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr window);
@@ -307,8 +308,24 @@ public static class ScreenshotCapture
     public static bool ReturnToGame(IntPtr gameWindow)
     {
         if (!OperatingSystem.IsWindows() || gameWindow == IntPtr.Zero || !IsWindow(gameWindow)) return false;
-        return BringToFront(gameWindow, topmost: false);
+        try
+        {
+            // Exclusive-fullscreen games (MAME's Direct3D mode) are minimised by Windows when
+            // another window takes focus, and stop drawing until they are switched back to.
+            // Restore it, then switch to it the way Alt+Tab does, which lets the game take its
+            // display back; a plain SetForegroundWindow can leave the screen black.
+            if (IsIconic(gameWindow)) _ = ShowWindow(gameWindow, SwRestore);
+            SwitchToThisWindow(gameWindow, true);
+        }
+        catch { /* Fall through to the standard method. */ }
+        BringToFront(gameWindow, topmost: false);
+        return IsForeground(gameWindow) && !IsIconic(gameWindow);
     }
+
+    /// <summary>True when the game is back: in front and not minimised.</summary>
+    public static bool GameIsBack(IntPtr gameWindow)
+        => OperatingSystem.IsWindows() && gameWindow != IntPtr.Zero && IsWindow(gameWindow) &&
+           IsForeground(gameWindow) && !IsIconic(gameWindow);
 
     private static bool BringToFront(IntPtr window, bool topmost)
     {
