@@ -21,6 +21,9 @@ public partial class SubmissionWindow : Window
     private readonly BridgeApiClient _api = new();
     private DetectedGame? _detectedGame;
     private PopupKeyboardCapture? _keyboardCapture;
+
+    /// <summary>The game's window, so keys are still captured while the game stays active.</summary>
+    internal IntPtr GameWindow { get; set; }
     private ChallengeMatcher.MatchResult _detection = new([], false);
     private bool _challengesLoaded;
     private string? _mismatchConfirmedFor;
@@ -779,9 +782,16 @@ public partial class SubmissionWindow : Window
         {
             _retaking = false;
             Show();
-            Activate();
-            // Back in front of the game, so the exclusive keyboard capture applies again.
-            ScreenshotCapture.BringToFront(TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+            var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            if (_settings.PopupTakesFocus)
+            {
+                Activate();
+                ScreenshotCapture.BringToFront(handle);
+            }
+            else
+            {
+                ScreenshotCapture.ShowOnTopWithoutActivating(handle);
+            }
             UpdateSubmitState();
         }
     }
@@ -824,7 +834,8 @@ public partial class SubmissionWindow : Window
     {
         if (_keyboardCapture is not null) return;
         var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-        _keyboardCapture = PopupKeyboardCapture.TryStart(handle,
+        if (!_settings.PopupTakesFocus) ScreenshotCapture.ShowOnTopWithoutActivating(handle);
+        _keyboardCapture = PopupKeyboardCapture.TryStart(handle, GameWindow,
             (vk, text) => Avalonia.Threading.Dispatcher.UIThread.Post(() => HandleCapturedKey(vk, text)));
         BridgeLog.Info(_keyboardCapture is null
             ? "Exclusive keyboard capture unavailable; keys may also reach the game."

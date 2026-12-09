@@ -24,6 +24,12 @@ public sealed class BridgeSettings
     public string CabinetRefreshKey { get; set; } = "F5";
     /// <summary>Detect the running MAME/HBMAME/FBNeo/RetroArch game and pick its Challenge automatically.</summary>
     public bool AutoDetectGame { get; set; } = true;
+    /// <summary>
+    /// False (default): the popup appears on top without taking focus, so the game keeps running
+    /// and MAME does not minimise itself. True: the popup takes focus; only needed for games in
+    /// exclusive fullscreen, which would otherwise hide the popup.
+    /// </summary>
+    public bool PopupTakesFocus { get; set; }
     /// <summary>RetroArch network command port (network_cmd_port in retroarch.cfg).</summary>
     public int RetroArchNetworkPort { get; set; } = 55355;
 

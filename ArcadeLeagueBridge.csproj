@@ -10,7 +10,7 @@
     <AssemblyName>ArcadeLeagueBridge</AssemblyName>
     <RootNamespace>ArcadeLeagueBridge</RootNamespace>
     <!-- The single source of the app version. The installer build reads it from here. -->
-    <Version>0.6.0-preview20</Version>
+    <Version>0.6.0-preview21</Version>
     <AssemblyInformationalVersion>$(Version)</AssemblyInformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <!-- Helper tools live in their own projects and are not part of the app. -->

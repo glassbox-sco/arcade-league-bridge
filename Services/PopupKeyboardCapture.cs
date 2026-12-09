@@ -4,7 +4,7 @@ using System.Text;
 namespace ArcadeLeagueBridge;
 
 /// <summary>
-/// While the submission popup is the active window, takes the keyboard exclusively so that
+/// While the submission popup is on screen, takes the keyboard exclusively so that
 /// nothing else sees the keys: not the emulator (MAME reads the keyboard with raw input even
 /// when it is in the background, so ESC would quit the game and typed digits would insert
 /// coins or press Start), and not frontend "exit emulator" hotkeys (LaunchBox/BigBox
@@ -24,6 +24,7 @@ internal sealed class PopupKeyboardCapture : IDisposable
     private const uint LlkhfAltDown = 0x20;
 
     private readonly IntPtr _popup;
+    private readonly IntPtr _game;
     private readonly Action<uint, string?> _onKeyDown;
     private readonly ManualResetEventSlim _started = new(false);
     private readonly Thread _thread;
@@ -34,9 +35,10 @@ internal sealed class PopupKeyboardCapture : IDisposable
     private bool _ctrl;
     private int _disposed;
 
-    private PopupKeyboardCapture(IntPtr popup, Action<uint, string?> onKeyDown)
+    private PopupKeyboardCapture(IntPtr popup, IntPtr game, Action<uint, string?> onKeyDown)
     {
         _popup = popup;
+        _game = game;
         _onKeyDown = onKeyDown;
         _thread = new Thread(Run) { IsBackground = true, Name = "Arcade League Bridge popup keyboard" };
     }
@@ -44,10 +46,13 @@ internal sealed class PopupKeyboardCapture : IDisposable
     public bool IsActive => _hook != IntPtr.Zero;
 
     /// <summary>Starts capturing for the given popup window, or returns null if it cannot.</summary>
-    public static PopupKeyboardCapture? TryStart(IntPtr popup, Action<uint, string?> onKeyDown)
+    /// <param name="game">The game window. The popup normally stays inactive so the game keeps
+    /// running (MAME minimises itself when another app is activated), so keys are captured while
+    /// either the popup or the game is the active window.</param>
+    public static PopupKeyboardCapture? TryStart(IntPtr popup, IntPtr game, Action<uint, string?> onKeyDown)
     {
         if (!OperatingSystem.IsWindows() || popup == IntPtr.Zero) return null;
-        var capture = new PopupKeyboardCapture(popup, onKeyDown);
+        var capture = new PopupKeyboardCapture(popup, game, onKeyDown);
         capture._thread.Start();
         capture._started.Wait(TimeSpan.FromSeconds(2));
         if (capture.IsActive) return capture;
@@ -92,8 +97,12 @@ internal sealed class PopupKeyboardCapture : IDisposable
             if (vk is 0x10 or 0xA0 or 0xA1) _shift = down;
             if (vk is 0x11 or 0xA2 or 0xA3) _ctrl = down;
 
-            // Only while the popup itself is the active window.
-            if (GetForegroundWindow() != _popup) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+            // Only while the popup is on screen and the popup or the game is the active window,
+            // so switching to another app (Alt+Tab) gives that app its keyboard back.
+            var foreground = GetForegroundWindow();
+            var capturing = IsWindowVisible(_popup) &&
+                            (foreground == _popup || (_game != IntPtr.Zero && foreground == _game));
+            if (!capturing) return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
             // Alt, Windows keys and Alt combinations (Alt+Tab, Alt+F4) always behave normally.
             if (vk is 0x12 or 0xA4 or 0xA5 or 0x5B or 0x5C || (data.Flags & LlkhfAltDown) != 0)
                 return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
@@ -169,6 +178,7 @@ internal sealed class PopupKeyboardCapture : IDisposable
     [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref NativeMessage message);
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool PostThreadMessage(uint threadId, uint message, UIntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] private static extern short GetKeyState(int virtualKey);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern IntPtr GetKeyboardLayout(uint threadId);

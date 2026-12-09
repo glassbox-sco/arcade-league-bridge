@@ -61,6 +61,12 @@ public static class ScreenshotCapture
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpShowWindow = 0x0040;
+    private const uint SwpNoActivate = 0x0010;
+    private const int GwlExStyle = -20;
+    private const long WsExNoActivate = 0x08000000;
+    private const long WsExTopmost = 0x00000008;
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr window, [MarshalAs(UnmanagedType.Bool)] bool altTab);
@@ -359,6 +365,23 @@ public static class ScreenshotCapture
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Shows a Bridge window on top of everything without making it the active window, and stops
+    /// clicks on it from activating it. The game stays active, so MAME does not minimise itself
+    /// (it minimises its fullscreen window whenever another app becomes active).
+    /// </summary>
+    public static void ShowOnTopWithoutActivating(IntPtr window)
+    {
+        if (!OperatingSystem.IsWindows() || window == IntPtr.Zero) return;
+        try
+        {
+            var style = GetWindowLongPtr(window, GwlExStyle).ToInt64();
+            _ = SetWindowLongPtr(window, GwlExStyle, new IntPtr(style | WsExNoActivate | WsExTopmost));
+            _ = SetWindowPos(window, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
+        }
+        catch { /* Best effort. */ }
     }
 
     public static bool IsForeground(IntPtr window)

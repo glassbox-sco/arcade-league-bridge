@@ -159,9 +159,17 @@ public partial class MainWindow : Window
             if (_submissionWindow.IsVisible)
             {
                 BridgeLog.Info("Popup already open; bringing it to the front.");
-                _submissionWindow.Topmost = true;
-                _submissionWindow.Activate();
-                ScreenshotCapture.BringToFront(_submissionWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero);
+                var openHandle = _submissionWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+                if (_settings.PopupTakesFocus)
+                {
+                    _submissionWindow.Topmost = true;
+                    _submissionWindow.Activate();
+                    ScreenshotCapture.BringToFront(openHandle);
+                }
+                else
+                {
+                    ScreenshotCapture.ShowOnTopWithoutActivating(openHandle);
+                }
             }
             else
             {
@@ -208,12 +216,15 @@ public partial class MainWindow : Window
         {
             _submissionWindow = new SubmissionWindow(capture.Path, _settings, capture.Warning, capture.DetectedGame);
             var localWindow = _submissionWindow;
+            localWindow.GameWindow = capture.GameWindow;
+            localWindow.ShowActivated = _settings.PopupTakesFocus;
             localWindow.Closing += (_, _) =>
             {
-                // Give the game the foreground while the popup still has it. Once the popup is
-                // gone, Windows activates the next window itself (often the LaunchBox window)
-                // and no longer lets Bridge choose.
+                // Normally the game never lost focus, so there is nothing to do. When the popup
+                // did take focus, give it back while the popup still has it: once the popup is
+                // gone, Windows activates the next window itself (often the LaunchBox window).
                 localWindow.Topmost = false;
+                if (ScreenshotCapture.GameIsBack(capture.GameWindow)) return;
                 var returned = ScreenshotCapture.ReturnToGame(capture.GameWindow);
                 BridgeLog.Info(returned
                     ? "Focus returned to the game."
@@ -234,23 +245,38 @@ public partial class MainWindow : Window
 
             // Cover the whole screen the game is on. The captured screenshot is the backdrop, so
             // nothing behind a minimised exclusive-fullscreen game (such as LaunchBox) shows.
+            // Sized by hand rather than with WindowState.FullScreen, which can activate the window
+            // and so make MAME minimise itself.
+            var scaling = Screens.ScreenFromPoint(new Avalonia.PixelPoint(capture.MonitorX + 1, capture.MonitorY + 1))?.Scaling ?? 1.0;
+            if (scaling <= 0) scaling = 1.0;
             localWindow.WindowStartupLocation = WindowStartupLocation.Manual;
-            localWindow.Position = new Avalonia.PixelPoint(capture.MonitorX + 40, capture.MonitorY + 40);
-            localWindow.WindowState = WindowState.FullScreen;
+            localWindow.MinWidth = 0;
+            localWindow.MinHeight = 0;
+            localWindow.Position = new Avalonia.PixelPoint(capture.MonitorX, capture.MonitorY);
+            localWindow.Width = capture.Width / scaling;
+            localWindow.Height = capture.Height / scaling;
 
             // Do not use ShowDialog(owner): the main window is commonly hidden while a game runs,
             // and a modal window owned by a hidden window can fail to surface on the desktop.
             localWindow.Show();
-            localWindow.Topmost = true;
-            localWindow.Activate();
-
-            // Fullscreen games (MAME, RetroArch) hold the foreground; Windows can refuse a plain
-            // Activate, leaving the popup hidden behind the game. Force it to the front.
             var handle = localWindow.TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-            var inFront = ScreenshotCapture.BringToFront(handle);
-            BridgeLog.Info(inFront
-                ? "Popup shown and in front."
-                : $"Popup shown, but Windows kept another window in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+            if (_settings.PopupTakesFocus)
+            {
+                localWindow.Topmost = true;
+                // Exclusive-fullscreen games need the popup to take focus to be seen at all.
+                localWindow.Activate();
+                var inFront = ScreenshotCapture.BringToFront(handle);
+                BridgeLog.Info(inFront
+                    ? "Popup shown and activated."
+                    : $"Popup shown, but Windows kept another window in front: {ScreenshotCapture.DescribeForegroundWindow()}");
+            }
+            else
+            {
+                // Default: on top without taking focus. The game stays active and running, so
+                // MAME does not minimise itself and nothing behind it (LaunchBox) shows.
+                ScreenshotCapture.ShowOnTopWithoutActivating(handle);
+                BridgeLog.Info($"Popup shown on top without taking focus; active window: {ScreenshotCapture.DescribeForegroundWindow()}");
+            }
         }
         catch (Exception ex)
         {
