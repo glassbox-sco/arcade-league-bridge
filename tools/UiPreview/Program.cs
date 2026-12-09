@@ -38,13 +38,19 @@ Render("website-bridge-in-action.png",
     new DetectedGame(EmulatorKind.Mame, "MAME", "mspacman", "Ms. Pac-Man", "window title"),
     width: 1600, height: 1000, player: "VirtualPostman", machine: "Arcade Cabinet", score: "103450");
 
+// Backdrop check: a brightly coloured "game" so the blurred backdrop is clearly visible.
+var brightScreen = FakeGameScreen.CreateBright(Path.Combine(outputFolder, "sample-bright-screen.png"));
+Render("4-backdrop-check.png",
+    new DetectedGame(EmulatorKind.Mame, "MAME", "mspacman", "Ms. Pac-Man", "window title"),
+    width: 1600, height: 900, screenshotPath: brightScreen);
+
 Console.WriteLine($"Previews written to {outputFolder}");
 return 0;
 
 void Render(string fileName, DetectedGame? detected, int width = 1280, int height = 800,
-    string player = "PACMANIAC", string? machine = null, string? score = null)
+    string player = "PACMANIAC", string? machine = null, string? score = null, string? screenshotPath = null)
 {
-    var window = new SubmissionWindow(screenshot, new BridgeSettings(), null, detected)
+    var window = new SubmissionWindow(screenshotPath ?? screenshot, new BridgeSettings(), null, detected)
     {
         Width = width,
         Height = height
@@ -114,6 +120,23 @@ internal sealed class PreviewApp : Application
 /// <summary>Draws a stand-in "game screen" so the preview has something in the screenshot panel.</summary>
 internal static class FakeGameScreen
 {
+    public static string CreateBright(string path)
+    {
+        const int width = 1920, height = 1080;
+        using var surface = SKSurface.Create(new SKImageInfo(width, height));
+        var canvas = surface.Canvas;
+        using var paint = new SKPaint
+        {
+            Shader = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(width, height),
+                [new SKColor(255, 72, 188), new SKColor(255, 210, 75), new SKColor(39, 207, 255)], SKShaderTileMode.Clamp)
+        };
+        canvas.DrawRect(0, 0, width, height, paint);
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(path, data.ToArray());
+        return path;
+    }
+
     public static string Create(string path)
     {
         const int width = 1280, height = 720;
