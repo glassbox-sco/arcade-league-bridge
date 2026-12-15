@@ -22,3 +22,11 @@
   other follows on the next check.
 - Needs the updated `arcade-bridge-api` function and `companion-challenge-alerts.sql` on the server
   for the switch to sync. With an older server the pop-up still works and the switch stays on this PC.
+
+## Tidier Settings: one screen instead of two
+- Settings and Keys & Controls are now **one Settings screen** with a menu on the left:
+  **Startup & alerts**, **Shortcut & buttons** and **Games & screenshots**, plus one Save button.
+- Each cabinet button row says what it does in plain words and shows its key on the button; click it
+  and press the cabinet button to change it. A **Reset buttons to defaults** button is added.
+- Changing the submit shortcut and then pressing Cancel no longer keeps the new shortcut.
+- The dashboard has one **Settings, shortcut & buttons** button in place of the two.

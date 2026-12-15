@@ -65,6 +65,8 @@ RenderAlert("7-challenge-alert-one.png", [
 // Main window: dashboard and Settings (checks the app name and the alerts switch fit).
 RenderMain("8-dashboard.png", settingsPage: false);
 RenderMain("9-settings.png", settingsPage: true);
+RenderMain("10-settings-buttons.png", settingsPage: true, section: ArcadeLeagueBridge.Views.SettingsView.Section.Controls);
+RenderMain("11-settings-games.png", settingsPage: true, section: ArcadeLeagueBridge.Views.SettingsView.Section.Capture);
 
 Console.WriteLine($"Previews written to {outputFolder}");
 return 0;
@@ -87,12 +89,12 @@ void Render(string fileName, DetectedGame? detected, int width = 1280, int heigh
     Pump();
 }
 
-void RenderMain(string fileName, bool settingsPage)
+void RenderMain(string fileName, bool settingsPage, ArcadeLeagueBridge.Views.SettingsView.Section section = ArcadeLeagueBridge.Views.SettingsView.Section.General)
 {
     var window = new MainWindow(new BridgeSettings()) { Width = 1320, Height = 880 };
     window.Show();
     Pump();
-    if (settingsPage) window.NavigateToSettings();
+    if (settingsPage) window.NavigateToSettings(section);
     Pump();
     using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was rendered.");
     frame.Save(Path.Combine(outputFolder, fileName));

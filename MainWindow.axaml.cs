@@ -100,30 +100,24 @@ public partial class MainWindow : Window
         _dashboardView.SubmitRequested += (_, _) => OpenSubmission();
         _dashboardView.ConnectRequested += (_, _) => OpenPairing();
         _dashboardView.SettingsRequested += (_, _) => NavigateToSettings();
-        _dashboardView.ControlsRequested += (_, _) => NavigateToControls();
         PageHost.Content = _dashboardView;
     }
 
-    public void NavigateToSettings()
+    public void NavigateToSettings() => NavigateToSettings(SettingsView.Section.General);
+
+    /// <summary>Opens the one Settings screen; Keys &amp; Controls is its "Shortcut &amp; buttons" section.</summary>
+    public void NavigateToControls() => NavigateToSettings(SettingsView.Section.Controls);
+
+    internal void NavigateToSettings(SettingsView.Section section)
     {
         EnsureMainWindowVisible();
-        var view = new SettingsView(_settings);
+        var view = new SettingsView(_settings, section);
         view.BackRequested += (_, _) => ShowDashboardPage();
         view.Saved += (_, _) =>
         {
             (App.Current as App)?.SettingsChanged();
             UpdateConnectionStatus();
         };
-        PageHost.Content = view;
-        view.Focus();
-    }
-
-    public void NavigateToControls()
-    {
-        EnsureMainWindowVisible();
-        var view = new ControlsView(_settings);
-        view.BackRequested += (_, _) => ShowDashboardPage();
-        view.Saved += (_, _) => UpdateConnectionStatus();
         PageHost.Content = view;
         view.Focus();
     }
