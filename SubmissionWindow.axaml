@@ -1,7 +1,7 @@
 <Window x:Class="ArcadeLeagueBridge.SubmissionWindow"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Arcade League Bridge — Submit Score"
+        Title="Arcade League Desktop Companion — Submit Score"
         Width="1280" Height="800" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
@@ -211,7 +211,7 @@
                 </TextBlock>
                 <Border Background="#16213D" BorderBrush="#27CFFF" BorderThickness="1"
                         CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
-                  <TextBlock Text="BRIDGE" FontSize="12" FontWeight="Black" LetterSpacing="2" Foreground="#27CFFF" />
+                  <TextBlock Text="COMPANION" FontSize="12" FontWeight="Black" LetterSpacing="2" Foreground="#27CFFF" />
                 </Border>
               </StackPanel>
 

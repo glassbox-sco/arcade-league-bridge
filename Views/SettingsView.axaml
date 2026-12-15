@@ -1,82 +1,183 @@
 <UserControl x:Class="ArcadeLeagueBridge.Views.SettingsView"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="Transparent" KeyDown="OnKeyDown">
+             Background="Transparent" Focusable="True" KeyDown="OnKeyDown">
+  <!-- One Settings screen (Preview 22): the old Settings and Keys & Controls pages are combined,
+       grouped into three sections picked from the menu on the left, with one Save button. -->
   <Grid RowDefinitions="Auto,*,Auto" Margin="20,8,20,8">
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,15">
       <StackPanel Spacing="3">
         <TextBlock Text="SETTINGS" FontSize="30" FontWeight="Black" Foreground="#19DDF4" />
-        <TextBlock Text="Personalise how Arcade League Bridge starts, connects and captures your games."
+        <TextBlock Text="Everything about how Arcade League Desktop Companion starts, alerts you, and works with your cabinet."
                    Foreground="#AFC4E2" FontSize="13" TextWrapping="Wrap" />
       </StackPanel>
       <Button Grid.Column="1" Classes="arcade" Content="←  DASHBOARD" Width="174" Height="46" Click="Back_Click" />
     </Grid>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="13">
-        <Border Classes="neon-card" BorderBrush="#19DDF4">
-          <StackPanel Spacing="11">
-            <StackPanel Spacing="3">
-              <TextBlock Text="GLOBAL SUBMISSION SHORTCUT" Classes="section-title" />
-              <TextBlock Text="Choose a key combination that does not conflict with your emulator or frontend. Ctrl + F10 is a useful example."
-                         Foreground="#AFC4E2" FontSize="12" TextWrapping="Wrap" />
-            </StackPanel>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <Border Background="#07111F" BorderBrush="#3B597B" BorderThickness="1.4" CornerRadius="11" Padding="15,11">
-                <TextBlock x:Name="HotkeyDisplay" Text="F10" FontSize="23" FontWeight="Black" Foreground="#FFFFFF"
-                           HorizontalAlignment="Center" />
-              </Border>
-              <Button Grid.Column="1" x:Name="AssignHotkeyButton" Classes="arcade secondary"
-                      Content="ASSIGN SHORTCUT" Width="220" Click="AssignHotkey_Click" />
-            </Grid>
-            <Border Background="#0D1B2C" CornerRadius="9" Padding="11,8">
-              <TextBlock x:Name="HotkeyCaptureHint" Text="Click Assign Shortcut, then press your desired key combination."
-                         Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
+    <Grid Grid.Row="1" ColumnDefinitions="250,*" ColumnSpacing="16">
+      <!-- Section menu -->
+      <StackPanel Spacing="9">
+        <Button x:Name="GeneralTab" Classes="settings-tab" Click="GeneralTab_Click">
+          <StackPanel Spacing="2">
+            <TextBlock Text="🔔  STARTUP &amp; ALERTS" FontWeight="Black" FontSize="13" />
+            <TextBlock Text="Starting with Windows, pop-ups" FontSize="11" Foreground="#91A7C5" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="ControlsTab" Classes="settings-tab" Click="ControlsTab_Click">
+          <StackPanel Spacing="2">
+            <TextBlock Text="⌨  SHORTCUT &amp; BUTTONS" FontWeight="Black" FontSize="13" />
+            <TextBlock Text="Submit shortcut, cabinet buttons" FontSize="11" Foreground="#91A7C5" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="CaptureTab" Classes="settings-tab" Click="CaptureTab_Click">
+          <StackPanel Spacing="2">
+            <TextBlock Text="📷  GAMES &amp; SCREENSHOTS" FontWeight="Black" FontSize="13" />
+            <TextBlock Text="Game detection, popup, screenshots" FontSize="11" Foreground="#91A7C5" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <Panel>
+          <!-- 1. Startup & alerts -->
+          <StackPanel x:Name="GeneralSection" Spacing="13">
+            <Border Classes="neon-card" BorderBrush="#B85CFF">
+              <StackPanel Spacing="9">
+                <TextBlock Text="WHEN WINDOWS STARTS" Classes="section-title" />
+                <CheckBox x:Name="RunAtStartupCheck" Classes="arcade"
+                          Content="Start the Desktop Companion automatically when I sign in to Windows" />
+                <CheckBox x:Name="StartMinimizedCheck" Classes="arcade"
+                          Content="Start quietly in the system tray (open it from the tray icon when you need it)" />
+              </StackPanel>
+            </Border>
+            <Border Classes="neon-card" BorderBrush="#FFD24B">
+              <StackPanel Spacing="9">
+                <TextBlock Text="POP-UPS" Classes="section-title" />
+                <CheckBox x:Name="ChallengeAlertsCheck" Classes="arcade"
+                          Content="Tell me the new challenges when the week changes over" />
+                <TextBlock Text="A small pop-up in the corner of the screen. It never takes you out of your game. The same switch is on the website under Settings › Desktop Companion."
+                           Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" Margin="30,-4,0,0" />
+                <CheckBox x:Name="NotificationsCheck" Classes="arcade"
+                          Content="Tell me when a score submission succeeds or fails" />
+              </StackPanel>
             </Border>
           </StackPanel>
-        </Border>
 
-        <Border Classes="neon-card" BorderBrush="#B85CFF">
-          <StackPanel Spacing="9">
-            <TextBlock Text="STARTUP &amp; NOTIFICATIONS" Classes="section-title" />
-            <CheckBox x:Name="RunAtStartupCheck" Classes="arcade"
-                      Content="Start Arcade League Bridge automatically when I sign in to Windows" />
-            <CheckBox x:Name="StartMinimizedCheck" Classes="arcade"
-                      Content="Start in the system tray and hide the setup window" />
-            <CheckBox x:Name="NotificationsCheck" Classes="arcade"
-                      Content="Show notifications when submissions succeed or fail" />
-            <CheckBox x:Name="PopupTakesFocusCheck" Classes="arcade"
-                      Content="Let the popup take focus from the game (only for games in exclusive fullscreen, where the popup would otherwise stay hidden)" />
-            <CheckBox x:Name="AutoDetectGameCheck" Classes="arcade"
-                      Content="Detect the game running in MAME, HBMAME, FBNeo or RetroArch and select its Challenge automatically" />
-            <TextBlock Text="RetroArch tip: games started from a frontend are detected automatically. For games loaded from RetroArch's own menu, turn on Settings › Network › Network Commands in RetroArch (port 55355)."
-                       Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
-            <TextBlock Text="By default, Bridge starts quietly in the system tray. Open it from the tray icon whenever you want to pair this PC, check the account, or configure cabinet controls."
-                       Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
+          <!-- 2. Shortcut & cabinet buttons -->
+          <StackPanel x:Name="ControlsSection" Spacing="13" IsVisible="False">
+            <Border Classes="neon-card" BorderBrush="#19DDF4">
+              <StackPanel Spacing="11">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="SUBMIT SCORE SHORTCUT" Classes="section-title" />
+                  <TextBlock Text="Press this in your game to capture the screen and open the submit popup. Pick something your emulator or frontend doesn't use (Ctrl + F10 is a good choice)."
+                             Foreground="#AFC4E2" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <Border Background="#07111F" BorderBrush="#3B597B" BorderThickness="1.4" CornerRadius="11" Padding="15,11">
+                    <TextBlock x:Name="HotkeyDisplay" Text="F10" FontSize="23" FontWeight="Black" Foreground="#FFFFFF"
+                               HorizontalAlignment="Center" />
+                  </Border>
+                  <Button Grid.Column="1" x:Name="AssignHotkeyButton" Classes="arcade secondary"
+                          Content="CHANGE SHORTCUT" Width="220" Click="AssignHotkey_Click" />
+                </Grid>
+              </StackPanel>
+            </Border>
 
-        <Border Classes="neon-card" BorderBrush="#2879D8">
-          <StackPanel Spacing="7">
-            <TextBlock Text="SCREENSHOT EVIDENCE" Classes="section-title" />
-            <TextBlock Text="Screenshots are captured at the original display resolution. Bridge uses lossless WebP when it produces a smaller file than lossless PNG; otherwise it keeps the PNG. No cropping or resizing is applied."
-                       Foreground="#C6D5EC" TextWrapping="Wrap" FontSize="12" />
-            <TextBlock Text="Maximum upload size: 15 MB · Private Arcade League evidence storage"
-                       Foreground="#91A7C5" FontSize="11" />
-            <TextBlock Text="Local copies are saved here:" Foreground="#C6D5EC" FontSize="12" />
-            <TextBlock x:Name="ScreenshotsFolderText" Text="Pictures\Arcade League Bridge\Screenshots"
-                       Foreground="#20E9FF" FontSize="12" TextWrapping="Wrap" />
-            <Button Classes="arcade secondary" Content="OPEN SCREENSHOTS FOLDER"
-                    Width="260" HorizontalAlignment="Left" Click="OpenScreenshotsFolder_Click" />
+            <Border Classes="neon-card" BorderBrush="#19DDF4">
+              <StackPanel Spacing="10">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="CABINET BUTTONS IN THE POPUP" Classes="section-title" />
+                  <TextBlock Text="Use your cabinet's buttons to work the submit popup. Click a button below, then press the cabinet button you want for it. Your USB encoder must send keyboard keys. Type the score itself on a keyboard."
+                             Foreground="#AFC4E2" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,200" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="8">
+                  <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Previous challenge" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Move up the challenge list" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="PreviousButton" Grid.Column="1" Classes="arcade" Click="Previous_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+
+                  <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Next challenge" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Move down the challenge list" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="NextButton" Grid.Row="1" Grid.Column="1" Classes="arcade" Click="Next_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+
+                  <StackPanel Grid.Row="2" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Confirm / submit" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Usually your Start button" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="ConfirmButton" Grid.Row="2" Grid.Column="1" Classes="arcade primary" Click="Confirm_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+
+                  <StackPanel Grid.Row="3" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Close popup" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Go straight back to your game" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="BackButton" Grid.Row="3" Grid.Column="1" Classes="arcade" Click="BackKey_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+
+                  <StackPanel Grid.Row="4" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Retake screenshot" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Capture the screen again" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="RetakeButton" Grid.Row="4" Grid.Column="1" Classes="arcade secondary" Click="Retake_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+
+                  <StackPanel Grid.Row="5" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Refresh challenges" FontWeight="Bold" Foreground="#F3F6FF" FontSize="13" />
+                    <TextBlock Text="Reload the live challenge list" Foreground="#91A7C5" FontSize="11" />
+                  </StackPanel>
+                  <Button x:Name="RefreshButton" Grid.Row="5" Grid.Column="1" Classes="arcade secondary" Click="Refresh_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                </Grid>
+                <Button Classes="arcade" Content="RESET BUTTONS TO DEFAULTS" HorizontalAlignment="Left"
+                        Padding="14,9" FontSize="12" Click="ResetButtons_Click" />
+              </StackPanel>
+            </Border>
           </StackPanel>
-        </Border>
-      </StackPanel>
-    </ScrollViewer>
+
+          <!-- 3. Games & screenshots -->
+          <StackPanel x:Name="CaptureSection" Spacing="13" IsVisible="False">
+            <Border Classes="neon-card" BorderBrush="#55F39B">
+              <StackPanel Spacing="9">
+                <TextBlock Text="FINDING YOUR GAME" Classes="section-title" />
+                <CheckBox x:Name="AutoDetectGameCheck" Classes="arcade"
+                          Content="Spot the game running in MAME, HBMAME, FBNeo or RetroArch and pick its challenge for me" />
+                <TextBlock Text="RetroArch: games started from a frontend are spotted automatically. For games loaded from RetroArch's own menu, turn on Settings › Network › Network Commands in RetroArch (port 55355)."
+                           Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" Margin="30,-4,0,0" />
+              </StackPanel>
+            </Border>
+            <Border Classes="neon-card" BorderBrush="#B85CFF">
+              <StackPanel Spacing="9">
+                <TextBlock Text="SUBMIT POPUP" Classes="section-title" />
+                <CheckBox x:Name="PopupTakesFocusCheck" Classes="arcade"
+                          Content="Let the popup take focus from the game" />
+                <TextBlock Text="Leave this off unless the popup stays hidden behind your game. Only games in true exclusive fullscreen (for example MAME's Direct3D mode) need it."
+                           Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" Margin="30,-4,0,0" />
+              </StackPanel>
+            </Border>
+            <Border Classes="neon-card" BorderBrush="#2879D8">
+              <StackPanel Spacing="7">
+                <TextBlock Text="YOUR SCREENSHOTS" Classes="section-title" />
+                <TextBlock Text="Every capture is kept on this PC at full resolution (lossless WebP or PNG, whichever is smaller). Uploads are up to 15 MB and stored privately as evidence."
+                           Foreground="#C6D5EC" TextWrapping="Wrap" FontSize="12" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock x:Name="ScreenshotsFolderText" Text="Pictures\Arcade League Bridge\Screenshots"
+                             Foreground="#20E9FF" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="arcade secondary" Content="OPEN FOLDER"
+                          Padding="14,9" FontSize="12" Click="OpenScreenshotsFolder_Click" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+    </Grid>
 
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-      <TextBlock x:Name="SaveStatus" Text="Changes are stored on this PC."
-                 Foreground="#91A7C5" FontSize="12" VerticalAlignment="Center" />
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+      <Border x:Name="CaptureBanner" Background="#0D1B2C" CornerRadius="9" Padding="11,8" Margin="0,0,14,0"
+              VerticalAlignment="Center">
+        <TextBlock x:Name="SaveStatus" Text="Changes are stored on this PC when you save."
+                   Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
+      </Border>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <Button Classes="arcade" Content="CANCEL" Width="120" Click="Back_Click" />
         <Button Classes="arcade primary" Content="SAVE SETTINGS" Width="180" Click="Save_Click" />
       </StackPanel>

@@ -33,6 +33,16 @@ public sealed class BridgeSettings
     /// <summary>RetroArch network command port (network_cmd_port in retroarch.cfg).</summary>
     public int RetroArchNetworkPort { get; set; } = 55355;
 
+    /// <summary>
+    /// Pop up the new challenges when the weekly line-up changes over. The same switch is on the
+    /// website (Settings › Desktop Companion); each challenge list from the server brings its value.
+    /// </summary>
+    public bool ChallengeAlertsEnabled { get; set; } = true;
+    /// <summary>Fingerprint of the live challenge line-up last seen; null until the first check.</summary>
+    public string? LastChallengeSetKey { get; set; }
+    /// <summary>Challenges already announced ("type:id"), so each one pops up only once.</summary>
+    public List<string> AnnouncedChallengeKeys { get; set; } = [];
+
     public string? ProtectedDeviceToken { get; set; }
     public string? DeviceId { get; set; }
     public string? DeviceName { get; set; }

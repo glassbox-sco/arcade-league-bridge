@@ -161,7 +161,7 @@ internal sealed class WindowsGlobalHotkeyService : IDisposable
             _initializationError = error == 1409
                 ? $"Could not register {_requestedHotkeyLabel}: another application already owns this shortcut (Windows error 1409). Choose another shortcut in Settings."
                 : error == 1408
-                    ? "Windows rejected the shortcut window because it belongs to another thread. Restart Arcade League Bridge and try again."
+                    ? "Windows rejected the shortcut window because it belongs to another thread. Restart Arcade League Desktop Companion and try again."
                     : $"Could not register {_requestedHotkeyLabel} (Windows error {error}).";
             _ready.Set();
             Instances.TryRemove(_window, out _);

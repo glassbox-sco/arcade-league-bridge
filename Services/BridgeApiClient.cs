@@ -47,6 +47,17 @@ internal sealed class BridgeApiClient : IDisposable
     public Task<ChallengeListResult> GetLiveChallengesAsync(string deviceToken, CancellationToken cancellationToken = default)
         => SendJsonAsync<ChallengeListResult>("challenges_list", new Dictionary<string, object?>(), deviceToken, cancellationToken);
 
+    /// <summary>
+    /// Reads this machine's new-challenge alert switch, or saves it when <paramref name="challengeAlerts"/>
+    /// is given. Older servers without the action answer with an error.
+    /// </summary>
+    public Task<CompanionSettingsResult> CompanionSettingsAsync(string deviceToken, bool? challengeAlerts, CancellationToken cancellationToken = default)
+    {
+        var body = new Dictionary<string, object?>();
+        if (challengeAlerts.HasValue) body["challengeAlerts"] = challengeAlerts.Value;
+        return SendJsonAsync<CompanionSettingsResult>("companion_settings", body, deviceToken, cancellationToken);
+    }
+
     public async Task<ProofUploadResult> UploadProofAsync(
         string deviceToken,
         string challengeType,
@@ -193,6 +204,18 @@ internal sealed class ChallengeListResult
     [JsonPropertyName("challengeTypes")] public List<string> ChallengeTypes { get; set; } = [];
     [JsonPropertyName("playerUsername")] public string? PlayerUsername { get; set; }
     [JsonPropertyName("serverTime")] public DateTimeOffset? ServerTime { get; set; }
+    /// <summary>This machine's new-challenge alert switch (null from servers before 2026-12-15).</summary>
+    [JsonPropertyName("challengeAlerts")] public bool? ChallengeAlerts { get; set; }
+    [JsonPropertyName("challengeSetKey")] public string? ChallengeSetKey { get; set; }
+    /// <summary>When the soonest live challenge ends: a good moment to look again.</summary>
+    [JsonPropertyName("nextChangeAt")] public DateTimeOffset? NextChangeAt { get; set; }
+}
+
+internal sealed class CompanionSettingsResult
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; }
+    [JsonPropertyName("challengeAlerts")] public bool ChallengeAlerts { get; set; } = true;
+    [JsonPropertyName("challengeAlertsSettingAvailable")] public bool ChallengeAlertsSettingAvailable { get; set; } = true;
 }
 
 internal sealed class BridgeChallenge

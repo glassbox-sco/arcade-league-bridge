@@ -1,4 +1,6 @@
-#define MyAppName "Arcade League Bridge"
+#define MyAppName "Arcade League Desktop Companion"
+; Renamed from "Arcade League Bridge" (Preview 22). AppId, install folder, exe and settings folder
+; keep their old names so existing installs upgrade in place and stay paired.
 ; Version values are passed in by BuildInstaller.ps1 from ArcadeLeagueBridge.csproj.
 ; The defaults below are only used if this script is compiled directly.
 #ifndef MyAppVersion
@@ -52,18 +54,25 @@ SetupLogging=yes
 
 [Tasks]
 Name: "starttray"; Description: "Start minimized to the system tray (recommended)"; GroupDescription: "Startup behaviour:"; Flags: checkedonce
-Name: "autostart"; Description: "Start Arcade League Bridge automatically when I sign in to Windows"; GroupDescription: "Startup behaviour:"; Flags: unchecked
+Name: "autostart"; Description: "Start Arcade League Desktop Companion automatically when I sign in to Windows"; GroupDescription: "Startup behaviour:"; Flags: unchecked
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Arcade League Bridge"; Filename: "{app}\ArcadeLeagueBridge.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Arcade League Bridge"; Filename: "{app}\ArcadeLeagueBridge.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Arcade League Desktop Companion"; Filename: "{app}\ArcadeLeagueBridge.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Arcade League Desktop Companion"; Filename: "{app}\ArcadeLeagueBridge.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[InstallDelete]
+; Shortcuts made under the old name by earlier versions.
+Type: files; Name: "{group}\Arcade League Bridge.lnk"
+Type: files; Name: "{autodesktop}\Arcade League Bridge.lnk"
+Type: files; Name: "{autoprograms}\Arcade League Bridge\Arcade League Bridge.lnk"
+Type: dirifempty; Name: "{autoprograms}\Arcade League Bridge"
 
 [Run]
-Filename: "{app}\ArcadeLeagueBridge.exe"; Description: "Launch Arcade League Bridge now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\ArcadeLeagueBridge.exe"; Description: "Launch Arcade League Desktop Companion now"; Flags: postinstall nowait skipifsilent
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -79,7 +88,7 @@ var
 begin
   OptionsDirectory := ExpandConstant('{localappdata}\ArcadeLeagueBridge');
   if not ForceDirectories(OptionsDirectory) then
-    RaiseException('Could not create the Arcade League Bridge settings folder.');
+    RaiseException('Could not create the Arcade League Desktop Companion settings folder.');
 
   if WizardIsTaskSelected('autostart') then
     RunAtStartupValue := 'true'

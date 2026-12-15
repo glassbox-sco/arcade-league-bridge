@@ -1,0 +1,42 @@
+<Window x:Class="ArcadeLeagueBridge.ChallengeAlertWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New challenges · Arcade League Desktop Companion"
+        Width="440" SizeToContent="Height"
+        WindowDecorations="None" TransparencyLevelHint="Transparent"
+        Background="Transparent" CanResize="False" ShowInTaskbar="False"
+        ShowActivated="False" Topmost="True">
+  <!-- A small corner pop-up: never takes focus from the game, closes itself after a while. -->
+  <Border Margin="10" CornerRadius="18" BorderThickness="2" BorderBrush="#27CFFF"
+          Background="{StaticResource ArcadePanelGradient}" BoxShadow="0 0 22 0 #6619DDF4"
+          Padding="18,16,18,16">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <Border Width="42" Height="42" CornerRadius="21" Background="#14324A"
+                BorderBrush="#FFD24B" BorderThickness="1.5" VerticalAlignment="Center">
+          <TextBlock Text="🔔" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+          <TextBlock Text="ARCADE LEAGUE DESKTOP COMPANION" Classes="eyebrow" FontSize="10" LetterSpacing="1" />
+          <TextBlock x:Name="HeadlineText" Text="NEW CHALLENGES ARE LIVE!" FontSize="19" FontWeight="Black"
+                     Foreground="#28DFF6" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="titlebar" Content="✕" VerticalAlignment="Top"
+                ToolTip.Tip="Dismiss" Click="Dismiss_Click" />
+      </Grid>
+
+      <StackPanel x:Name="ChallengeRows" Spacing="7" />
+
+      <TextBlock x:Name="MoreText" IsVisible="False" Foreground="#AFC4E2" FontSize="12" FontWeight="Bold" />
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBlock Text="Turn these alerts off in Settings." Foreground="#7F91B1" FontSize="11"
+                   VerticalAlignment="Center" TextWrapping="Wrap" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Classes="arcade" Content="DISMISS" Padding="14,9" FontSize="12" Click="Dismiss_Click" />
+          <Button Classes="arcade primary" Content="VIEW ON WEBSITE" Padding="14,9" FontSize="12" Click="Open_Click" />
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

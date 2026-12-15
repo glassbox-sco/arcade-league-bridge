@@ -9,7 +9,7 @@
         <StackPanel Spacing="-8" HorizontalAlignment="Center">
           <TextBlock Text="ARCADE LEAGUE" FontSize="39" FontWeight="Black" Foreground="#28DFF6"
                      HorizontalAlignment="Center" />
-          <TextBlock Text="BRIDGE" FontSize="28" FontWeight="Black" Foreground="#F05CDA"
+          <TextBlock Text="DESKTOP COMPANION" FontSize="28" FontWeight="Black" Foreground="#F05CDA"
                      HorizontalAlignment="Center" />
         </StackPanel>
         <TextBlock Text="👾" FontSize="29" Foreground="#D35BFF" VerticalAlignment="Center" />
@@ -43,10 +43,11 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,0,0,9">
-      <Button Classes="arcade" Content="⛓   CONNECT TO ARCADE LEAGUE" Height="58" Click="Connect_Click" />
-      <Button Grid.Column="1" Classes="arcade secondary" Content="⚙   SETTINGS" Height="58" Click="Settings_Click" />
-      <Button Grid.Column="2" Classes="arcade" Content="⌨   KEYS &amp; CONTROLS" Height="58" Click="Controls_Click" />
+    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,0,0,9">
+      <Button Classes="arcade" Content="⛓   CONNECT TO ARCADE LEAGUE" Height="58" Click="Connect_Click"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+      <Button Grid.Column="1" Classes="arcade secondary" Content="⚙   SETTINGS, SHORTCUT &amp; BUTTONS" Height="58" Click="Settings_Click"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
     </Grid>
 
     <Grid Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center">

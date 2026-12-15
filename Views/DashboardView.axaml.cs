@@ -9,7 +9,6 @@ public partial class DashboardView : UserControl
     public event EventHandler? SubmitRequested;
     public event EventHandler? ConnectRequested;
     public event EventHandler? SettingsRequested;
-    public event EventHandler? ControlsRequested;
 
     // Public parameterless constructor keeps this XAML class available to Avalonia's runtime loader.
     public DashboardView() : this(BridgeSettings.Load()) { }
@@ -66,5 +65,4 @@ public partial class DashboardView : UserControl
     private void Submit_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SubmitRequested?.Invoke(this, EventArgs.Empty);
     private void Connect_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ConnectRequested?.Invoke(this, EventArgs.Empty);
     private void Settings_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SettingsRequested?.Invoke(this, EventArgs.Empty);
-    private void Controls_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ControlsRequested?.Invoke(this, EventArgs.Empty);
 }

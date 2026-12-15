@@ -21,6 +21,28 @@
     <Setter Property="BoxShadow" Value="0 0 18 0 #3219DDF4" />
   </Style>
 
+  <!-- Settings section menu (left column of the Settings screen). -->
+  <Style Selector="Button.settings-tab">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Background" Value="#101B2E" />
+    <Setter Property="Foreground" Value="#E3ECFA" />
+    <Setter Property="BorderBrush" Value="#28415F" />
+    <Setter Property="BorderThickness" Value="1.4" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="14,11" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.settings-tab:pointerover">
+    <Setter Property="Background" Value="#16273F" />
+    <Setter Property="BorderBrush" Value="#4E7BA6" />
+  </Style>
+  <Style Selector="Button.settings-tab.selected">
+    <Setter Property="Background" Value="#0F3345" />
+    <Setter Property="BorderBrush" Value="#19DDF4" />
+    <Setter Property="Foreground" Value="#28DFF6" />
+  </Style>
+
   <Style Selector="Button.arcade">
     <Setter Property="Background" Value="#17253B" />
     <Setter Property="Foreground" Value="#F3F6FF" />

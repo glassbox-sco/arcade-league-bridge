@@ -155,7 +155,7 @@ public partial class SubmissionWindow : Window
         {
             SetConnectionDisplay("ERROR", "· RECONNECT", connected: false);
             PlayerNameText.Text = _settings.PlayerDisplayName ?? "ACCOUNT CREDENTIAL UNAVAILABLE";
-            AccountStatusText.Text = "Reconnect this machine from the Bridge dashboard";
+            AccountStatusText.Text = "Reconnect this machine from the Desktop Companion dashboard";
             SetStatus($"The saved machine credential could not be read: {ex.Message}", warning: true);
             UpdateSubmitState();
             return;
@@ -167,7 +167,7 @@ public partial class SubmissionWindow : Window
             PlayerNameText.Text = "ACCOUNT NOT PAIRED";
             AccountStatusText.Text = "Connect this PC to load live Challenges";
             ChallengeDetails.Text = "Connect this PC to an Arcade League player account before retrieving live Challenges.";
-            SetStatus("This PC is not paired. Close this popup and choose Connect to Arcade League in the main Bridge window.", warning: true);
+            SetStatus("This PC is not paired. Close this popup and choose Connect to Arcade League in the main Desktop Companion window.", warning: true);
             UpdateSubmitState();
             return;
         }
@@ -243,7 +243,7 @@ public partial class SubmissionWindow : Window
             ChallengeList.SelectedItem = selected;
 
             SetConnectionDisplay("CONNECTED", $"· {(_settings.DeviceName ?? Environment.MachineName).ToUpperInvariant()}", connected: true);
-            AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
+            AccountStatusText.Text = "Arcade League player account · verified by Arcade League";
             RefreshButton.IsEnabled = true;
             ChallengeList.IsEnabled = _challenges.Count > 0 && !_submissionUncertain;
 
@@ -280,7 +280,7 @@ public partial class SubmissionWindow : Window
             SetConnectionDisplay("CONNECTED", "· API NOT READY", connected: false);
             PlayerNameText.Text = _settings.PlayerDisplayName ?? "PLAYER ACCOUNT";
             AccountStatusText.Text = "The unified Challenge API could not be reached";
-            ChallengeDetails.Text = "The unified Challenge API endpoint is not available. Check the Arcade League Bridge API deployment.";
+            ChallengeDetails.Text = "The unified Challenge API endpoint is not available. Check the Arcade League Desktop Companion API deployment.";
             SetStatus($"Challenge API not found. {ex.Message}", warning: true);
         }
         catch (Exception ex)
@@ -1119,7 +1119,7 @@ public partial class SubmissionWindow : Window
         _deviceToken = "preview";
         SetConnectionDisplay("CONNECTED", $"· {(machineName ?? "ARCADE CABINET").ToUpperInvariant()}", connected: true);
         PlayerNameText.Text = playerName;
-        AccountStatusText.Text = "Arcade League player account · verified by Bridge API";
+        AccountStatusText.Text = "Arcade League player account · verified by Arcade League";
         _challenges.Clear();
         _challenges.AddRange(challenges);
         ComputeDetection();
@@ -1164,19 +1164,19 @@ public partial class SubmissionWindow : Window
         var game = _detectedGame;
         if (!_settings.AutoDetectGame)
         {
-            (title, detail) = ("Auto-detect is off", "Choose your Challenge from the list. Turn detection on in Bridge Settings.");
+            (title, detail) = ("Auto-detect is off", "Choose your Challenge from the list. Turn detection on in Desktop Companion Settings.");
             (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
         }
         else if (game is null)
         {
-            (title, detail) = ("No game detected", "Bridge recognises MAME, HBMAME, FinalBurn Neo and RetroArch. Choose your Challenge from the list.");
+            (title, detail) = ("No game detected", "The Companion recognises MAME, HBMAME, FinalBurn Neo and RetroArch. Choose your Challenge from the list.");
             (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
         }
         else if (!game.HasRom && string.IsNullOrWhiteSpace(game.GameTitle))
         {
             title = $"{game.EmulatorLabel} is running";
             detail = game.Emulator == EmulatorKind.RetroArch
-                ? "Couldn't tell which game is loaded. Turn on Network Commands in RetroArch (Settings › Network) so Bridge can ask it."
+                ? "Couldn't tell which game is loaded. Turn on Network Commands in RetroArch (Settings › Network) so the Companion can ask it."
                 : "Couldn't tell which game is loaded. Choose your Challenge from the list.";
             (pill, pillBackground, pillForeground, band) = ("CHOOSE MANUALLY", "#16213D", "#B5C0DD", "#6F7CA3");
         }

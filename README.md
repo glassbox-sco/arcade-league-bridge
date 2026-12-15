@@ -1,4 +1,13 @@
-# Arcade League Bridge v0.6.0 — Avalonia Preview 13
+# Arcade League Desktop Companion v0.6.0 (formerly Arcade League Bridge)
+
+## Preview 22 — new name and new-challenge alerts
+
+- The app is now called **Arcade League Desktop Companion**. Internal names (repository, project,
+  `ArcadeLeagueBridge.exe`, settings and screenshot folders, the `arcade-bridge-api` server function)
+  are unchanged so existing installs upgrade in place and stay paired.
+- A corner pop-up lists the new challenges when the weekly line-up changes over, without taking
+  focus from the game. Players can switch it off in Settings or on the website. See
+  `Docs/Changelog/CHANGELOG-v0.6.0-preview22.md`.
 
 The main setup dashboard remains the place to pair the PC, check the Arcade League account connection, and configure cabinet shortcuts. It starts in the system tray by default. F10 opens the independent one-screen submission popup directly.
 
