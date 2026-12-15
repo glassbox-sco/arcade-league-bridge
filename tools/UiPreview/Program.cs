@@ -44,6 +44,28 @@ Render("4-backdrop-check.png",
     new DetectedGame(EmulatorKind.Mame, "MAME", "mspacman", "Ms. Pac-Man", "window title"),
     width: 1600, height: 900, screenshotPath: brightScreen);
 
+// New-challenge alert pop-up (corner of the screen when the weekly line-up changes over).
+RenderAlert("5-challenge-alert.png", [
+    Sample("arcade", "Arcade", "Galaga", "High Score", "galaga", days: 7),
+    Sample("shoot_em_ups", "Shoot 'em Ups", "DoDonPachi", "High Score", "ddonpach", days: 7),
+    Sample("light_gun", "Light Gun Shootout", "Time Crisis", "fastest_time", "timecris", days: 7, kind: "time"),
+]);
+RenderAlert("6-challenge-alert-many.png", [
+    Sample("arcade", "Arcade", "Ms. Pac-Man", "High Score", "mspacman", days: 7),
+    Sample("arcade", "Arcade", "Donkey Kong", "High Score", "dkong", days: 7),
+    Sample("fighting", "Fighting", "Street Fighter II", "High Score", "sf2", days: 7),
+    Sample("golf", "Golf", "Golden Tee 2026", "To Par", "", days: 30),
+    Sample("racing", "Racing", "Out Run", "Time Trial", "outrun", days: 7, kind: "time"),
+    Sample("light_gun", "Light Gun Shootout", "Virtua Cop", "High Score", "vcop", days: 7),
+]);
+RenderAlert("7-challenge-alert-one.png", [
+    Sample("arcade", "Arcade", "Bubble Bobble", "High Score", "bublbobl", days: 7),
+]);
+
+// Main window: dashboard and Settings (checks the app name and the alerts switch fit).
+RenderMain("8-dashboard.png", settingsPage: false);
+RenderMain("9-settings.png", settingsPage: true);
+
 Console.WriteLine($"Previews written to {outputFolder}");
 return 0;
 
@@ -58,6 +80,30 @@ void Render(string fileName, DetectedGame? detected, int width = 1280, int heigh
     window.Show();
     Pump();
     window.ShowPreview(challenges.Select(Clone).ToList(), player, machine, score);
+    Pump();
+    using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was rendered.");
+    frame.Save(Path.Combine(outputFolder, fileName));
+    window.Close();
+    Pump();
+}
+
+void RenderMain(string fileName, bool settingsPage)
+{
+    var window = new MainWindow(new BridgeSettings()) { Width = 1320, Height = 880 };
+    window.Show();
+    Pump();
+    if (settingsPage) window.NavigateToSettings();
+    Pump();
+    using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was rendered.");
+    frame.Save(Path.Combine(outputFolder, fileName));
+    window.CloseForApplicationExit();
+    Pump();
+}
+
+void RenderAlert(string fileName, List<BridgeChallenge> sample)
+{
+    var window = new ChallengeAlertWindow(sample);
+    window.Show();
     Pump();
     using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Nothing was rendered.");
     frame.Save(Path.Combine(outputFolder, fileName));

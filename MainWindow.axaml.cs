@@ -140,6 +140,7 @@ public partial class MainWindow : Window
                 _settings.Save();
                 UpdateConnectionStatus();
                 await RefreshPairStatusAsync();
+                (Avalonia.Application.Current as App)?.CheckChallengesSoon();
             }
             catch (Exception ex)
             {
@@ -344,7 +345,7 @@ public partial class MainWindow : Window
         var content = new StackPanel { Margin = new Avalonia.Thickness(28), Spacing = 12 };
         content.Children.Add(new TextBlock
         {
-            Text = "ARCADE LEAGUE BRIDGE",
+            Text = "ARCADE LEAGUE DESKTOP COMPANION",
             FontSize = 23,
             FontWeight = FontWeight.Bold,
             Foreground = Brush.Parse("#19DDF4")
@@ -372,7 +373,7 @@ public partial class MainWindow : Window
         content.Children.Add(close);
         var about = new Window
         {
-            Title = "About Arcade League Bridge",
+            Title = "About Arcade League Desktop Companion",
             Width = 480,
             Height = 270,
             CanResize = false,

@@ -12,6 +12,8 @@ public partial class App : Application
     private WindowsGlobalHotkeyService? _hotkeyService;
     private BridgeSettings _settings = new();
     private MainWindow? _mainWindow;
+    private ChallengeAlertService? _challengeAlerts;
+    private ChallengeAlertWindow? _alertWindow;
     private bool _exiting;
 
     public ICommand ShowMainCommand { get; }
@@ -90,6 +92,8 @@ public partial class App : Application
             };
             RefreshGlobalHotkey();
             StartShowExistingListener();
+            _challengeAlerts = new ChallengeAlertService(_settings, ShowChallengeAlert);
+            _challengeAlerts.Start();
             desktop.Exit += (_, _) => DisposeServices();
         }
 
@@ -144,6 +148,26 @@ public partial class App : Application
 
     public BridgeSettings Settings => _settings;
 
+    /// <summary>Checks the live challenges straight away (for example after pairing).</summary>
+    public void CheckChallengesSoon() => _ = _challengeAlerts?.CheckNowAsync();
+
+    private void ShowChallengeAlert(IReadOnlyList<BridgeChallenge> challenges)
+    {
+        if (_exiting || challenges.Count == 0) return;
+        try
+        {
+            _alertWindow?.Close();
+            var window = new ChallengeAlertWindow(challenges);
+            window.Closed += (_, _) => { if (ReferenceEquals(_alertWindow, window)) _alertWindow = null; };
+            _alertWindow = window;
+            window.ShowInCorner();
+        }
+        catch (Exception ex)
+        {
+            BridgeLog.Error("Could not show the new-challenge alert", ex);
+        }
+    }
+
     public void ExitApplication()
     {
         if (_exiting) return;
@@ -196,6 +220,8 @@ public partial class App : Application
     {
         _hotkeyService?.Dispose();
         _hotkeyService = null;
+        _challengeAlerts?.Dispose();
+        _challengeAlerts = null;
         _exiting = true;
         var showEvent = _showExistingEvent;
         _showExistingEvent = null;

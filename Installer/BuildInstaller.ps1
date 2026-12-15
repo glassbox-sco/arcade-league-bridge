@@ -39,7 +39,7 @@ else {
     $DisplayVersion = $VersionBase
 }
 $InstallerBaseName = "ArcadeLeagueBridge-$ProjectVersion-$RuntimeIdentifier-setup"
-Write-Host "Building Arcade League Bridge $DisplayVersion ($ProjectVersion)" -ForegroundColor Cyan
+Write-Host "Building Arcade League Desktop Companion $DisplayVersion ($ProjectVersion)" -ForegroundColor Cyan
 
 $DotNet = Get-Command 'dotnet' -ErrorAction SilentlyContinue
 if ($null -eq $DotNet) {

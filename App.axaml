@@ -16,17 +16,17 @@
   <TrayIcon.Icons>
     <TrayIcons>
       <TrayIcon Icon="/Assets/ArcadeLeagueBridge.ico"
-                ToolTipText="Arcade League Bridge"
+                ToolTipText="Arcade League Desktop Companion"
                 Command="{Binding ShowMainCommand}">
         <TrayIcon.Menu>
           <NativeMenu>
-            <NativeMenuItem Header="Open Arcade League Bridge" Command="{Binding ShowMainCommand}" />
+            <NativeMenuItem Header="Open Desktop Companion" Command="{Binding ShowMainCommand}" />
             <NativeMenuItem Header="Submit Score Screenshot" Command="{Binding SubmitCommand}" />
             <NativeMenuItem Header="Connect to Arcade League" Command="{Binding PairCommand}" />
             <NativeMenuItem Header="Settings" Command="{Binding SettingsCommand}" />
             <NativeMenuItem Header="Open Diagnostic Log" Command="{Binding OpenLogCommand}" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Header="Exit Arcade League Bridge" Command="{Binding ExitCommand}" />
+            <NativeMenuItem Header="Exit Desktop Companion" Command="{Binding ExitCommand}" />
           </NativeMenu>
         </TrayIcon.Menu>
       </TrayIcon>

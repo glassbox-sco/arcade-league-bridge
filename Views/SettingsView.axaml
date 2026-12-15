@@ -6,7 +6,7 @@
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,15">
       <StackPanel Spacing="3">
         <TextBlock Text="SETTINGS" FontSize="30" FontWeight="Black" Foreground="#19DDF4" />
-        <TextBlock Text="Personalise how Arcade League Bridge starts, connects and captures your games."
+        <TextBlock Text="Personalise how Arcade League Desktop Companion starts, connects and captures your games."
                    Foreground="#AFC4E2" FontSize="13" TextWrapping="Wrap" />
       </StackPanel>
       <Button Grid.Column="1" Classes="arcade" Content="←  DASHBOARD" Width="174" Height="46" Click="Back_Click" />
@@ -40,18 +40,20 @@
           <StackPanel Spacing="9">
             <TextBlock Text="STARTUP &amp; NOTIFICATIONS" Classes="section-title" />
             <CheckBox x:Name="RunAtStartupCheck" Classes="arcade"
-                      Content="Start Arcade League Bridge automatically when I sign in to Windows" />
+                      Content="Start Arcade League Desktop Companion automatically when I sign in to Windows" />
             <CheckBox x:Name="StartMinimizedCheck" Classes="arcade"
                       Content="Start in the system tray and hide the setup window" />
             <CheckBox x:Name="NotificationsCheck" Classes="arcade"
                       Content="Show notifications when submissions succeed or fail" />
+            <CheckBox x:Name="ChallengeAlertsCheck" Classes="arcade"
+                      Content="Pop up the new challenges when the week changes over (also on the website under Settings › Desktop Companion)" />
             <CheckBox x:Name="PopupTakesFocusCheck" Classes="arcade"
                       Content="Let the popup take focus from the game (only for games in exclusive fullscreen, where the popup would otherwise stay hidden)" />
             <CheckBox x:Name="AutoDetectGameCheck" Classes="arcade"
                       Content="Detect the game running in MAME, HBMAME, FBNeo or RetroArch and select its Challenge automatically" />
             <TextBlock Text="RetroArch tip: games started from a frontend are detected automatically. For games loaded from RetroArch's own menu, turn on Settings › Network › Network Commands in RetroArch (port 55355)."
                        Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
-            <TextBlock Text="By default, Bridge starts quietly in the system tray. Open it from the tray icon whenever you want to pair this PC, check the account, or configure cabinet controls."
+            <TextBlock Text="By default, the Companion starts quietly in the system tray. Open it from the tray icon whenever you want to pair this PC, check the account, or configure cabinet controls."
                        Foreground="#91A7C5" FontSize="12" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
@@ -59,7 +61,7 @@
         <Border Classes="neon-card" BorderBrush="#2879D8">
           <StackPanel Spacing="7">
             <TextBlock Text="SCREENSHOT EVIDENCE" Classes="section-title" />
-            <TextBlock Text="Screenshots are captured at the original display resolution. Bridge uses lossless WebP when it produces a smaller file than lossless PNG; otherwise it keeps the PNG. No cropping or resizing is applied."
+            <TextBlock Text="Screenshots are captured at the original display resolution. The Companion uses lossless WebP when it produces a smaller file than lossless PNG; otherwise it keeps the PNG. No cropping or resizing is applied."
                        Foreground="#C6D5EC" TextWrapping="Wrap" FontSize="12" />
             <TextBlock Text="Maximum upload size: 15 MB · Private Arcade League evidence storage"
                        Foreground="#91A7C5" FontSize="11" />

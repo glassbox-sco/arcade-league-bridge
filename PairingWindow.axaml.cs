@@ -199,7 +199,7 @@ public partial class PairingWindow : Window
     {
         try
         {
-            Process.Start(new ProcessStartInfo("https://arcadeleague.uk/settings.html") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo("https://arcadeleague.uk/settings#bridgeTitle") { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -211,7 +211,7 @@ public partial class PairingWindow : Window
     {
         PairingCodeText.Text = "NOT READY";
         ExpiryText.Text = string.Empty;
-        StatusText.Text = $"Could not contact the Arcade League Bridge API. {ex.Message} Check the internet connection and try again. If the problem continues, contact Arcade League support.";
+        StatusText.Text = $"Could not contact Arcade League. {ex.Message} Check the internet connection and try again. If the problem continues, contact Arcade League support.";
         RetryButton.IsEnabled = true;
     }
 

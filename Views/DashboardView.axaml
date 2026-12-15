@@ -9,7 +9,7 @@
         <StackPanel Spacing="-8" HorizontalAlignment="Center">
           <TextBlock Text="ARCADE LEAGUE" FontSize="39" FontWeight="Black" Foreground="#28DFF6"
                      HorizontalAlignment="Center" />
-          <TextBlock Text="BRIDGE" FontSize="28" FontWeight="Black" Foreground="#F05CDA"
+          <TextBlock Text="DESKTOP COMPANION" FontSize="28" FontWeight="Black" Foreground="#F05CDA"
                      HorizontalAlignment="Center" />
         </StackPanel>
         <TextBlock Text="👾" FontSize="29" Foreground="#D35BFF" VerticalAlignment="Center" />

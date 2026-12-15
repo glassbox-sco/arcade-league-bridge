@@ -442,7 +442,7 @@ public static class ScreenshotCapture
             }
         }
 
-        throw new IOException("Arcade League Bridge could not create a writable Screenshots folder.", new AggregateException(errors));
+        throw new IOException("Arcade League Desktop Companion could not create a writable Screenshots folder.", new AggregateException(errors));
     }
 
     private static IEnumerable<string> ScreenshotDirectoryCandidates()

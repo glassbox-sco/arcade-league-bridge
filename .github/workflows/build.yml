@@ -84,5 +84,5 @@ jobs:
           esac
           gh release create "$GITHUB_REF_NAME" dist/*.exe \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Arcade League Bridge $GITHUB_REF_NAME" \
+            --title "Arcade League Desktop Companion $GITHUB_REF_NAME" \
             --generate-notes $extra

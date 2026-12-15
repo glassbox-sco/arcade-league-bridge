@@ -1,7 +1,7 @@
 <Window x:Class="ArcadeLeagueBridge.PairingWindow"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Connect Arcade League Bridge"
+        Title="Connect Arcade League Desktop Companion"
         Width="690" Height="570" MinWidth="620" MinHeight="520"
         WindowStartupLocation="CenterOwner"
         WindowDecorations="None" TransparencyLevelHint="Transparent"
@@ -13,7 +13,7 @@
         <StackPanel Grid.Row="0" Spacing="3" HorizontalAlignment="Center">
           <TextBlock Text="ARCADE LEAGUE" FontSize="30" FontWeight="Black" Foreground="#19DDF4"
                      HorizontalAlignment="Center" />
-          <TextBlock Text="BRIDGE" FontSize="24" FontWeight="ExtraBold" Foreground="#E36BFF"
+          <TextBlock Text="DESKTOP COMPANION" FontSize="24" FontWeight="ExtraBold" Foreground="#E36BFF"
                      HorizontalAlignment="Center" />
           <TextBlock Text="CONNECT THIS ARCADE PC TO YOUR PLAYER ACCOUNT" FontSize="11"
                      Foreground="#AAB8D0" HorizontalAlignment="Center" />
@@ -43,7 +43,7 @@
                          Foreground="#C6D5EC" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
-          <TextBlock Text="1. Open arcadeleague.uk/settings.html.&#10;2. Sign in to the player account that should own this machine.&#10;3. Enter the eight-character code and choose Connect machine.&#10;4. Keep this window open until Bridge confirms the connection."
+          <TextBlock Text="1. Open arcadeleague.uk/settings.&#10;2. Sign in to the player account that should own this machine.&#10;3. Enter the eight-character code and choose Connect machine.&#10;4. Keep this window open until the Companion confirms the connection."
                      FontSize="12" Foreground="#91A7C5" TextWrapping="Wrap" LineHeight="20" />
         </StackPanel>
 
